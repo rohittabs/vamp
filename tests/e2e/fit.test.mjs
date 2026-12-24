@@ -42,6 +42,14 @@ const SIZES = [
   [2560, 1300],
 ].map(([width, height]) => ({ width, height, touch: width < 1000 }));
 
+// Small windows on a computer. With a mouse there are words under Play, if there is room for them.
+const WINDOWS = [
+  [700, 900],
+  [740, 520],
+  [844, 400],
+  [1000, 600],
+].map(([width, height]) => ({ width, height, touch: false }));
+
 // iPhones with a notch or an island. From the home screen: upright, where the page begins below the clock, and on their side. And on
 // their side below the bars of Safari.
 const NOTCHES = [
@@ -56,7 +64,7 @@ const NOTCHES = [
   { width: height, height: width - 50, edges: { left: notch, right: notch, bottom: 21 } },
 ]);
 
-const ALL = NAME === 'chromium' ? [...SIZES, ...NOTCHES] : SIZES;
+const ALL = [...SIZES, ...WINDOWS, ...(NAME === 'chromium' ? NOTCHES : [])];
 
 const sizeOf = ({ width, height, edges }) => `${width} x ${height}${edges ? ' with a notch' : ''}`;
 

@@ -505,16 +505,20 @@
 }
 
 /* ------------------------------------------------------------------ a mouse, and with it most likely a keyboard */
-/* What the space bar does, in words under Play. */
-@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+/* What the space bar does, in words under Play. A very low window has no room for that, and a low one needs it to make a pattern. */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) and (min-height: 481px) {
   .play-hint { display: block; }
   .go { padding-bottom: 42px; }
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 700px) and (min-aspect-ratio: 11 / 10) {
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) and (min-height: 481px) and (min-aspect-ratio: 11 / 10) {
   .app .play, .app .tempo, .app .strip { margin-bottom: max(40px, min(3.4 * var(--ch), 44px)); }
 }
 @media (hover: hover) and (pointer: fine) and (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 1000px) and (min-height: 481px) {
   .app .play { margin-bottom: 56px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-aspect-ratio: 11 / 10) and (min-height: 481px) and (max-height: 640px) {
+  .editing .play-hint { display: none; }
+  .app.editing :is(.play, .tempo, .strip) { margin-bottom: max(10px, 2 * var(--ch)); }
 }
 /* The shortcuts in two columns or in one, and the buttons that open them. */
 @media (min-width: 760px) {

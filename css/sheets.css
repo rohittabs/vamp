@@ -80,7 +80,7 @@
 /* ------------------------------------------------------------------ a chord of your own */
 /* --fret, --over, --fret-no: how high a fret is, how high the row above the nut, and how wide the numbers next to them. */
 .shaper { --fret: min(44px, max(31px, (100 * var(--ch) - 432px) / 5)); --over: 36px; --fret-no: 18px; --dot: min(30px, var(--fret) - 6px); --line: rgba(var(--fg-rgb), 0.46); }
-.shaper .head h2 { font-size: min(21px, 5.6 * var(--cw)); white-space: nowrap; }
+.shaper .head h2 { font-size: min(21px, 5.2 * var(--cw)); white-space: nowrap; }
 .app .shaper .head button { white-space: nowrap; }
 .app .head .keep { background: var(--fg); color: var(--paper); border-radius: 22px; padding: 0 18px; }
 .board { position: relative; display: grid; grid-template-columns: var(--fret-no) repeat(var(--strings), minmax(0, 1fr)); max-width: calc(var(--strings) * 62px + var(--fret-no)); margin: 2px auto 0; padding-inline-end: 8px; }
