@@ -1,5 +1,6 @@
-// Makes the pictures of Vamp: the logo, the icons, and a small picture of every pick. They come from js/core/brand.js and
-// js/core/presets.js, so do this after you change the logo or a pick, or add a pattern:
+// Makes the pictures of Vamp: the logo, the icons, a small picture of every pick, and the picture that people see when somebody
+// shares the link. They come from js/core/brand.js, js/core/presets.js and the stage, so do this after you change the logo or a
+// pick, or add a pattern:
 //
 //   npm install
 //   node tools/pictures.mjs
@@ -95,12 +96,62 @@ async function drawPicks(browser, address) {
   await page.close();
 }
 
+// The hand in the middle of a strum of The campfire, with the name in front of it.
+async function drawSocialPreview(browser, address) {
+  const [width, height] = [1280, 640];
+  const page = await browser.newPage({ viewport: { width, height } });
+  await page.goto(`${address}/package.json`);
+  await page.setContent(`<!doctype html>
+    <link rel="stylesheet" href="/css/fonts.css">
+    <style>
+      body { margin: 0; background: ${DAY.sky}; color: ${DAY.letters} }
+      canvas { position: absolute; inset: 0 }
+      div { position: absolute; left: 60px; bottom: 50px }
+      svg { display: block; width: 420px }
+      h1 { margin: 22px 0 0; font: 400 46px/1.1 Caprasimo }
+      p { margin: 12px 0 0; font: 600 25px/1.3 Figtree }
+    </style>
+    <canvas></canvas>
+    <div>
+      ${FILES['logo.svg']}
+      <h1>Vamp till you’re ready.</h1>
+      <p>A free strumming app for guitar and ukulele</p>
+    </div>`);
+  await page.evaluate(
+    async ([w, h]) => {
+      const { Stage } = await import('/js/stage/stage.js');
+      const { PRESETS } = await import('/js/core/presets.js');
+      const campfire = PRESETS.find((preset) => preset.id === 'campfire');
+      const stage = new Stage(document.querySelector('canvas'), { keep: true });
+      stage.setLevel(campfire, true);
+      stage.setPattern(campfire.pattern);
+      stage.count('1', 1);
+      stage.roof = -99; // the hand may go right up to the edge
+      stage.layout(w, h, 700, 226, 112, 1);
+      // A little of the pattern, up to just after the first beat of a bar, so that the strings ring and the hand is on its way.
+      stage.swing();
+      stage.join = 0;
+      const [from, to, frames] = [6.82, 8.02, 260];
+      for (let i = 0; i <= frames; i++) {
+        stage.advance(0.42 / frames, from + ((to - from) * i) / frames);
+      }
+      stage.draw();
+      await Promise.all(['46px Caprasimo', '600 25px Figtree'].map((font) => document.fonts.load(font)));
+    },
+    [width, height],
+  );
+  save('social-preview.png', await page.screenshot());
+  await page.close();
+}
+
 Object.entries(FILES).forEach(([name, text]) => save(name, text));
 const server = await startServer(0);
 const browser = await launch();
 try {
+  const address = `http://127.0.0.1:${server.address().port}`;
   await drawIcons(browser);
-  await drawPicks(browser, `http://127.0.0.1:${server.address().port}`);
+  await drawPicks(browser, address);
+  await drawSocialPreview(browser, address);
 } finally {
   await browser.close();
   server.close();
