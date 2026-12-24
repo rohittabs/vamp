@@ -58,6 +58,8 @@ export class App extends View {
       playing: (playing) => this.played(playing),
     });
     this.engine.set(this.setup());
+    // From now on the app opens instead of the first minute.
+    this.keep();
     // The window about Vamp has a button for the home screen as soon as the browser offers it.
     onOffer(() => this.setState({}));
     // A number that is selected is not something to carry away.

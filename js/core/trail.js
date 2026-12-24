@@ -84,6 +84,6 @@ export function drawTrail(p, colours) {
       ${letters(count, x(times[i]), 190, p.first.includes(i) ? 22 : 19, colours.fg)}`;
   });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDE} ${HIGH}">
-    <polyline points="${line.join(' ')}" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>${picks.join('')}</svg>`;
+    <polyline points="${line.join(' ')}" fill="none" stroke="${colours.trail}" stroke-width="4" stroke-linecap="round"/>${picks.join('')}</svg>`;
   return { src: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, ratio: WIDE / HIGH };
 }

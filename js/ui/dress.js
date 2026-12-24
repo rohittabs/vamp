@@ -54,6 +54,7 @@ export function coloursOf(theme, { dark = false, mono = false } = {}) {
     'on-pick': !mono ? readableOn(theme.inlay, theme.ink) : dark ? '#111111' : '#ffffff',
     wedge: mono ? 'transparent' : theme.inlay,
     word: night ? night.word : theme.hole,
+    trail: night ? '#ffffff' : theme.line,
     'ink-rgb': parts(theme.ink).join(', '),
     'fg-rgb': parts(fg).join(', '),
     'paper-rgb': parts(paper).join(', '),
