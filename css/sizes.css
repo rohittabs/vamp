@@ -1,5 +1,5 @@
 /* Everything that is different on other pages than a phone that is held upright. The order counts: a later rule wins.
-   Every size from 320 x 568 to 1920 x 1080 is tried in tests/e2e/fit.test.mjs. */
+   Every size from 320 x 454 to 2560 x 1300 is tried in tests/e2e/fit.test.mjs. */
 
 /* ------------------------------------------------------------------ phones, held upright */
 @media (max-width: 699px) {

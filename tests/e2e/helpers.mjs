@@ -205,8 +205,9 @@ async function open(browser, address, options) {
   return page;
 }
 
-export async function setup() {
-  const server = await startServer(0);
+// server: one that runs already, for the tests that want to stop it.
+export async function setup(server) {
+  server = server || (await startServer(0));
   const browser = await launch();
   const address = `http://127.0.0.1:${server.address().port}/`;
   return {
@@ -220,8 +221,106 @@ export async function setup() {
   };
 }
 
-// Waits until something is true in the page. (Playwright would ask at every frame, and here no frame comes by itself.)
-export const until = (page, test, about) => page.waitForFunction(test, about, { polling: 20, timeout: 10000 });
+/* ---------- what many tests ask ---------- */
+
+// For page.evaluate: presses Play, lets it play some bars, and compares all of it with what is written. Gives back what is wrong.
+export async function playBars(bars) {
+  const { engine, screen } = window.vamp;
+  const { player, stage } = engine;
+  const { beatAtStroke } = await import('/js/core/pattern.js');
+  window.listen();
+  screen.playStop();
+  const p = player.p;
+  const beat = 60 / player.bpm;
+  const lead = player.lead() * p.beats;
+  await window.run((lead + (bars + 0.5) * p.beats) * beat);
+  const start = player.anchor.t - player.anchor.g * beat;
+  const wrong = [];
+  const timeOf = (k) => start + beatAtStroke(p, k, p.swing) * beat;
+  // What belongs to a stroke: everything from half of the way before it to half of the way after it.
+  const during = (list, k) => {
+    const [from, to] = [timeOf(k - 0.5), timeOf(k + 0.5)];
+    return list.filter((x) => {
+      const at = x.at ?? x;
+      return at > from && at <= to;
+    });
+  };
+
+  for (let k = 0; k < bars * p.steps.length; k++) {
+    const i = k % p.steps.length;
+    const chord = stage.song[Math.floor(k / p.steps.length) % stage.song.length];
+    const up = !!p.dirs[i];
+    const say = (what) => wrong.push(`stroke ${k + 1}: ${what}`);
+    const strings = during(window.heard, k);
+    const chucks = during(window.chucks, k);
+    if (p.steps[i] === 1) {
+      // Up, only the last strings. But a brush goes over all of them, and when somebody chose the strings, those are meant.
+      const some = up && !/[bLMH]/.test(p.marks[i]);
+      const ring = (some ? stage.inst.up : chord.map((_, j) => j)).filter((j) => chord[j] !== null);
+      const got = strings.map((x) => x.string).sort((a, b) => a - b);
+      if (/[LMH]/.test(p.marks[i])) {
+        // Only the bass, the middle or the treble strings: which ones is up to the chord.
+        if (!got.length || got.length >= ring.length || got.some((j) => !ring.includes(j))) {
+          say(`heard the strings ${got}, and they should be some of ${ring}`);
+        }
+      } else if (String(got) !== String(ring.sort((a, b) => a - b))) {
+        say(`heard the strings ${got} and not ${ring}`);
+      }
+      if (strings.some((x) => x.up !== up || x.note !== chord[x.string])) {
+        say('another chord, or the wrong way');
+      }
+    } else if (strings.length) {
+      say('heard a string where there is none');
+    }
+    if (chucks.length !== (p.steps[i] === 2 ? 1 : 0)) {
+      say(`${chucks.length} chucks`);
+    }
+  }
+  // Every string sounds at the moment when the pick lets go of it. A slow strum sounds a little tighter than it looks, and a frame can be late.
+  // With less than four frames for a stroke nobody can see every string.
+  const stroke = beat / Math.max(...p.pers);
+  const left = [...window.seen];
+  const end = window.time() - 0.2;
+  let far = { by: 0 };
+  window.heard.forEach((x) => {
+    const same = left.filter((y) => y.string === x.string && y.up === x.up);
+    const j = left.indexOf(same.sort((a, b) => Math.abs(a.at - x.at) - Math.abs(b.at - x.at))[0]);
+    const by = j < 0 ? 9 : Math.abs(left[j].at - x.at);
+    if (x.at < end && by > far.by) {
+      far = { by, x };
+    }
+    left.splice(j, 1);
+  });
+  if (stroke > 0.07 && far.by > 0.02 + beat * 0.035) {
+    const { string, at } = far.x;
+    wrong.push(`the picture is ${Math.round(far.by * 1000)} ms away from the sound: string ${string} at ${at}`);
+  }
+  if (stroke > 0.07 && left.some((x) => x.at < end)) {
+    wrong.push('a string moves in the picture and is not heard');
+  }
+  // The metronome: once for every beat, also while it counts in.
+  const knocks = screen.state.click ? Math.round(lead + bars * p.beats) : 0;
+  if (window.knocks.filter((t) => t < start + bars * p.beats * beat - 0.05).length !== knocks) {
+    wrong.push(`${window.knocks.length} knocks`);
+  }
+  return wrong;
+}
+
+// Asks the page again and again until something is true there. (Playwright's own way asks at every frame, and here no frame comes by itself.)
+export async function until(page, test, about) {
+  const end = Date.now() + 10000;
+  let answer = false;
+  while (answer !== true) {
+    if (Date.now() > end) {
+      throw new Error(`This never came true: ${test}\nThe last answer: ${answer}`);
+    }
+    // Between two pages there is nobody to ask.
+    answer = await page.evaluate(test, about).then(Boolean, (e) => e.message);
+    await new Promise((done) => {
+      setTimeout(done, answer === true ? 0 : 20);
+    });
+  }
+}
 
 // Many of the same thing, a few at a time.
 export async function each(list, act, atOnce = 3) {

@@ -35,6 +35,21 @@ async function get(address) {
   return r;
 }
 
+// Puts the recordings of an instrument on the shelf, one file after the other, and does nothing else with them.
+export async function keepSounds(id) {
+  const kept = await shelf();
+  if (!kept) {
+    return;
+  }
+  const list = await (await get(new URL('clips.json', folder(id)))).json();
+  for (const { file } of [list.more, ...list.strings]) {
+    const address = new URL(file, folder(id));
+    if (!(await kept.match(address))) {
+      await kept.add(address);
+    }
+  }
+}
+
 // Fetches the recordings of one instrument, once. If that fails, the next one who asks tries again.
 export function fetchSounds(id) {
   if (!got[id]) {

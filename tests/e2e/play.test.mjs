@@ -3,7 +3,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRESETS } from '../../js/core/presets.js';
-import { each, setup, until } from './helpers.mjs';
+import { each, playBars, setup, until } from './helpers.mjs';
 
 let vamp;
 
@@ -14,80 +14,6 @@ before(async () => {
 after(() => vamp.close());
 
 const modeOf = (page) => page.evaluate(() => window.vamp.engine.player.mode);
-
-// Presses Play, lets it play some bars, and compares all of it with what is written. Gives back what is wrong.
-async function playBars(bars) {
-  const { engine, screen } = window.vamp;
-  const { player, stage } = engine;
-  const { beatAtStroke } = await import('/js/core/pattern.js');
-  window.listen();
-  screen.playStop();
-  const p = player.p;
-  const beat = 60 / player.bpm;
-  const lead = player.lead() * p.beats;
-  await window.run((lead + (bars + 0.5) * p.beats) * beat);
-  const start = player.anchor.t - player.anchor.g * beat;
-  const wrong = [];
-  const timeOf = (k) => start + beatAtStroke(p, k, p.swing) * beat;
-  // What belongs to a stroke: everything from half of the way before it to half of the way after it.
-  const during = (list, k) => {
-    const [from, to] = [timeOf(k - 0.5), timeOf(k + 0.5)];
-    return list.filter((x) => {
-      const at = x.at ?? x;
-      return at > from && at <= to;
-    });
-  };
-
-  for (let k = 0; k < bars * p.steps.length; k++) {
-    const i = k % p.steps.length;
-    const chord = stage.song[Math.floor(k / p.steps.length) % stage.song.length];
-    const up = !!p.dirs[i];
-    const say = (what) => wrong.push(`stroke ${k + 1}: ${what}`);
-    const strings = during(window.heard, k);
-    const chucks = during(window.chucks, k);
-    if (p.steps[i] === 1) {
-      // Up, only the last strings, but a brush goes over all of them.
-      const some = up && !/b/.test(p.marks[i]);
-      const ring = (some ? stage.inst.up : chord.map((_, j) => j)).filter((j) => chord[j] !== null);
-      const got = strings.map((x) => x.string).sort((a, b) => a - b);
-      if (String(got) !== String(ring.sort((a, b) => a - b))) {
-        say(`heard the strings ${got} and not ${ring}`);
-      }
-      if (strings.some((x) => x.up !== up || x.note !== chord[x.string])) {
-        say('another chord, or the wrong way');
-      }
-    } else if (strings.length) {
-      say('heard a string where there is none');
-    }
-    if (chucks.length !== (p.steps[i] === 2 ? 1 : 0)) {
-      say(`${chucks.length} chucks`);
-    }
-  }
-  // Every string sounds at the moment when the pick lets go of it. A slow strum sounds a little tighter than it looks.
-  const left = [...window.seen];
-  const end = window.time() - 0.2;
-  let far = 0;
-  window.heard.forEach((x) => {
-    const same = left.filter((y) => y.string === x.string && y.up === x.up);
-    const j = left.indexOf(same.sort((a, b) => Math.abs(a.at - x.at) - Math.abs(b.at - x.at))[0]);
-    if (x.at < end) {
-      far = Math.max(far, j < 0 ? 9 : Math.abs(left[j].at - x.at));
-    }
-    left.splice(j, 1);
-  });
-  if (far > Math.max(0.04, beat * 0.035)) {
-    wrong.push(`the picture is ${Math.round(far * 1000)} ms away from the sound`);
-  }
-  if (left.some((x) => x.at < end)) {
-    wrong.push('a string moves in the picture and is not heard');
-  }
-  // The metronome: once for every beat, also while it counts in.
-  const knocks = (lead + bars * p.beats) * beat;
-  if (window.knocks.filter((t) => t < start + bars * p.beats * beat - 0.05).length !== Math.round(knocks / beat)) {
-    wrong.push(`${window.knocks.length} knocks`);
-  }
-  return wrong;
-}
 
 describe('what is heard is what is written, and what you see', () => {
   for (const inst of ['guitar', 'ukulele']) {
@@ -104,9 +30,14 @@ describe('what is heard is what is written, and what you see', () => {
   }
 
   it('slowly and fast, with swing, with a capo, and with everything a stroke can have', async () => {
-    const marks = ['>', 'm:80', '30', '', '>m', 'b:20', '', 'm'];
+    const all = ['>', 'm:80', '30', '', '>m', 'b:20', '', 'm'];
+    // Some of the strings lie to one side, and still they fall on the count, for the ear and for the eye.
+    const some = ['L', 'H', 'b:100L', 'M', '>H', 'b:100H', 'bL', 'mM'];
     const page = await vamp.open({ width: 1280, height: 800 });
-    for (const [bpm, inst, pers, swing, capo] of [
+    for (const [bpm, inst, pers, swing, capo, marks = all] of [
+      [40, 'guitar', [2, 2, 2, 2], false, 0, some],
+      [40, 'ukulele', [2, 2, 2, 2], false, 0, some],
+      [70, 'guitar', [3, 4, 2, 4], true, 3, some],
       [30, 'guitar', [2, 4, 3, 2], true, 0],
       [240, 'guitar', [2, 2, 2, 2], false, 5],
       [240, 'ukulele', [2, 3], false, 0],
@@ -277,6 +208,9 @@ describe('how fast', () => {
     await page.run(4);
     assert.deepEqual(await gaps(), [150, 150, 150]);
     assert.equal(await modeOf(page), 'play');
+    // Nobody pressed Enter or went anywhere else, and the next time it is still that fast.
+    await page.start();
+    assert.equal(await page.state('bpm'), 150);
   });
 
   it('the metronome can be turned off, and nothing else is quiet then', async () => {

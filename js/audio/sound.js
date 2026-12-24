@@ -4,7 +4,7 @@
 import { OPEN_STRINGS } from '../core/shapes.js';
 import { KIT } from './kit.js';
 import { hz, pluck, random } from './pluck.js';
-import { fetchSounds, unpackSounds } from './recordings.js';
+import { fetchSounds, keepSounds, unpackSounds } from './recordings.js';
 
 export class Sound {
   constructor() {
@@ -124,6 +124,7 @@ export class Sound {
       (sounds) => {
         Object.assign(bank, sounds, { ready: true });
         this.cache = {};
+        this.keepOthers(id);
         return true;
       },
       () => {
@@ -132,6 +133,16 @@ export class Sound {
       },
     );
     return bank;
+  }
+
+  // Somebody plays, so the recordings of the other instrument come along, for a day without the internet.
+  keepOthers(id) {
+    if (navigator.connection && navigator.connection.saveData) {
+      return;
+    }
+    Object.keys(KIT)
+      .filter((other) => other !== id)
+      .forEach((other) => keepSounds(other).catch(() => {}));
   }
 
   // Which notes are coming up. The recordings know them all. If they take too long to arrive, the strings are made here.

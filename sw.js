@@ -3,7 +3,7 @@
 // The version of Vamp. `node tools/version.mjs` counts it up, here and in the pages, and writes the list below.
 const VERSION = 1;
 
-// Everything that the pages need. The recordings are not here, because they are big: js/audio/recordings.js keeps the ones that somebody plays.
+// Everything that the pages need. The recordings are not here, because they are big: js/audio/recordings.js keeps them as soon as somebody plays.
 const FILES = [
   './',
   'about.html',
@@ -135,9 +135,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
     return;
   }
-  event.respondWith(
-    request.mode === 'navigate' ? openPage(request) : caches.match(request).then((hit) => hit || fetch(request)),
-  );
+  event.respondWith(request.mode === 'navigate' ? openPage(request) : openFile(request));
 });
 
 async function openPage(request) {
@@ -147,4 +145,21 @@ async function openPage(request) {
   });
   const answer = fetch(request.url, { cache: 'no-cache' }).catch(() => null);
   return (await Promise.race([answer, late])) || (await kept) || (await answer) || Response.error();
+}
+
+async function openFile(request) {
+  const hit = await caches.match(request);
+  if (hit) {
+    return hit;
+  }
+  try {
+    return await fetch(request);
+  } catch (e) {
+    // An older Safari does not know import maps, so it asks for a script without its version.
+    const near = await caches.match(request, { ignoreSearch: true });
+    if (near) {
+      return near;
+    }
+    throw e;
+  }
 }
