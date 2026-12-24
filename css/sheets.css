@@ -1,0 +1,126 @@
+/* The windows of the app: the patterns, your hand and view, the chords, a chord of your own, the capo, the keyboard,
+   about, and what you played. On a phone they come up from below. */
+
+.sheet { position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--safe-bottom)); z-index: 3; box-sizing: border-box; max-height: calc(100 * var(--ch) + var(--safe-bottom) - 76px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--fg-rgb), 0.34) transparent; padding: 14px 12px calc(max(16px, 2.4 * var(--ch)) + var(--safe-bottom)); border-radius: 30px 30px 0 0; background: var(--paper); box-shadow: 0 -8px 60px rgba(var(--ink-rgb), 0.42); }
+.sheet:focus { outline: 0; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 4px 12px; }
+.head h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.1; }
+.head p { margin: 0; font-size: 16px; line-height: 1.3; }
+.app .head button { height: 44px; padding: 0 12px; font-weight: 700; font-size: 17px; }
+.note { margin: 2px 8px 4px; font-size: 16px; line-height: 1.35; }
+.setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 8px 7px 12px; font-size: 17px; }
+.links { flex-wrap: wrap; padding: 8px 8px 0; }
+
+/* ------------------------------------------------------------------ the patterns */
+.app .pattern { width: 100%; min-height: 56px; border-radius: 18px; display: flex; align-items: center; gap: 12px; padding: 5px 12px; box-sizing: border-box; text-align: left; }
+.app .pattern[aria-pressed='true'] { background: rgba(var(--fg-rgb), 0.13); }
+.app .pattern.fresh { background: var(--soft); margin-bottom: 4px; }
+.pattern .art { flex: none; width: 38px; height: 44px; }
+.pattern[aria-pressed='true'] .art { transform: rotate(-8deg) scale(1.08); }
+.fresh .art { display: flex; align-items: center; justify-content: center; }
+.fresh .art svg { margin-top: -8px; fill: none; stroke: #1b1e25; stroke-width: 3.6; stroke-linecap: round; }
+.pattern .what { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.pattern b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.05; }
+.fresh b { font-size: 20px; }
+.pattern .mini { height: 14px; max-width: 100%; background: left center / contain no-repeat; }
+.pattern .how { flex: none; text-align: right; font-size: 13.5px; line-height: 1.3; }
+.pattern .how b { display: block; font-size: 16px; line-height: 1.3; }
+
+/* ------------------------------------------------------------------ your hand, your view */
+.tones { display: flex; gap: 2px; }
+.tones button { width: 42px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.tones .art { width: 32px; height: 32px; border-radius: 16px; }
+.tones button[aria-pressed='true'] .art { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--fg); }
+
+/* ------------------------------------------------------------------ the keyboard, and about Vamp */
+.key-lists { columns: 2; column-gap: 22px; padding-top: 4px; }
+.key-lists > div { break-inside: avoid; padding-bottom: 16px; }
+.key-lists > div:last-child { padding-bottom: 4px; }
+.key-sheet h3, .about h3 { margin: 10px 8px 4px; font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.15; }
+.app .key-lists h3 { margin-top: 0; }
+.key-sheet dl { margin: 0; padding: 0 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; align-items: baseline; font-size: 15.5px; line-height: 1.3; }
+.key-sheet dt { display: flex; gap: 4px; justify-content: flex-start; }
+.key-sheet dd { margin: 0; }
+.key-sheet kbd { box-sizing: border-box; min-width: 27px; height: 27px; padding: 0 7px; border-radius: 8px; background: var(--soft); box-shadow: inset 0 -2px 0 var(--soft); font: inherit; font-weight: 700; font-size: 14.5px; line-height: 26px; text-align: center; }
+/* from this key to that one */
+.key-sheet kbd.to { background: none; box-shadow: none; padding: 0; min-width: 12px; }
+.about p { margin: 0 8px 8px; font-size: 16px; line-height: 1.4; }
+.about .lead { font-size: 18px; line-height: 1.35; }
+.about .row { flex-wrap: wrap; padding: 0 8px 6px; }
+.about small { display: block; margin: 8px 8px 4px; font-size: 13.5px; line-height: 1.45; font-weight: 500; }
+.about a { color: inherit; text-underline-offset: 3px; }
+.about .logo { height: 38px; --word: var(--fg); }
+
+/* ------------------------------------------------------------------ the chords */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.app .chip { position: relative; min-width: 46px; height: 46px; padding: 0 11px; border-radius: 15px; background: var(--soft); font-family: var(--display); font-weight: 400; font-size: 19px; white-space: nowrap; }
+.app .chip[aria-pressed='true'], .app .key[aria-pressed='true'] { background: var(--fg); color: var(--paper); }
+/* The bar that plays now. */
+.chip.lit::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: currentColor; }
+.app .chip.plain { background: none; box-shadow: inset 0 0 0 2px var(--soft); font-family: inherit; font-weight: 700; font-size: 16px; }
+.app .write { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 14px; border-radius: 15px; background: var(--soft); font-family: var(--display); font-weight: 400; font-size: 19px; }
+.app .write:focus-visible { outline-offset: -3px; }
+.app .write::placeholder { color: inherit; opacity: 0.7; }
+.show { display: flex; align-items: center; gap: 10px; padding: 10px 4px 12px; }
+.show > div { flex: 1; min-width: 0; }
+.show p { margin: 0; font-size: 16px; line-height: 1.3; }
+.show .row { gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.face { flex: none; width: 158px; height: 134px; background: center / contain no-repeat; }
+.app .show .chord-title { font-family: var(--display); font-weight: 400; font-size: calc(38px * var(--fit, 1)); line-height: 1.05; }
+.keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 0 4px 10px; }
+.app .key { height: 44px; border-radius: 14px; background: var(--soft); font-weight: 700; font-size: 16px; line-height: 1.05; white-space: nowrap; }
+.key small { font-size: 13px; margin-left: 4px; opacity: 0.8; }
+.tunes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.app .tune { flex: 1 1 auto; min-height: 48px; padding: 5px 13px 6px; border-radius: 15px; background: var(--soft); text-align: left; font-size: 14px; line-height: 1.25; }
+.tune b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1.15; }
+.yours { align-items: center; padding-bottom: 10px; }
+.yours > span { font-size: 16px; font-weight: 700; padding: 0 4px 0 6px; }
+.app .chord-book .yours .chip { height: 44px; font-size: 17px; }
+
+/* ------------------------------------------------------------------ a chord of your own */
+/* --fret, --over, --fret-no: how high a fret is, how high the row above the nut, and how wide the numbers next to them. */
+.shaper { --fret: min(44px, max(31px, (100 * var(--ch) - 432px) / 5)); --over: 36px; --fret-no: 18px; --dot: min(30px, var(--fret) - 6px); --line: rgba(var(--fg-rgb), 0.46); }
+.shaper .head h2 { font-size: min(21px, 5.6 * var(--cw)); white-space: nowrap; }
+.app .shaper .head button { white-space: nowrap; }
+.app .head .keep { background: var(--fg); color: var(--paper); border-radius: 22px; padding: 0 18px; }
+.board { position: relative; display: grid; grid-template-columns: var(--fret-no) repeat(var(--strings), minmax(0, 1fr)); max-width: calc(var(--strings) * 62px + var(--fret-no)); margin: 2px auto 0; padding-inline-end: 8px; }
+.board > span { font-size: 13px; line-height: 20px; text-align: center; font-weight: 700; }
+.board > .fret-no { align-self: center; text-align: start; font-variant-numeric: tabular-nums; }
+.app .cell { position: relative; height: var(--fret); border-radius: 0; background: linear-gradient(var(--line), var(--line)) center / var(--thick, 2px) 100% no-repeat, linear-gradient(var(--line), var(--line)) bottom / 100% 2px no-repeat; }
+.app .cell.over-nut { height: var(--over); background: none; border-bottom: var(--nut) solid var(--line); font-size: 22px; font-weight: 700; line-height: 1; }
+.over-nut .pressed { opacity: 0.35; }
+.cell i { position: absolute; left: 50%; top: 50%; width: var(--dot); height: var(--dot); margin: calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2); border-radius: 50%; background: var(--fg); opacity: 0; transform: scale(0.6); transition: opacity 0.1s, transform 0.16s; }
+.cell[aria-pressed='true'] i { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover i { opacity: 0.22; }
+  .cell[aria-pressed='true']:hover i { opacity: 1; }
+}
+/* One finger across the strings. --at: which row, --from and --across: from which string, and how far. */
+.barre { position: absolute; top: calc(var(--over) + var(--fret) * (var(--at) + 0.5) - var(--dot) / 2); height: var(--dot); border-radius: 15px; background: var(--fg); inset-inline-start: calc(var(--fret-no) + (100% - var(--fret-no) - 8px) * (var(--from) + 0.5) / var(--strings) - var(--dot) / 2); width: calc((100% - var(--fret-no) - 8px) * var(--across) / var(--strings) + var(--dot)); pointer-events: none; }
+.called { display: flex; align-items: center; gap: 10px; padding: 10px 4px 0 8px; font-weight: 700; font-size: 17px; }
+.app .called .write { font-size: 24px; height: 48px; }
+.shaper .note { min-height: 2.7em; }
+.shaper .row { flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.app .shaper .pill, .app .show .pill { height: 44px; padding: 0 13px; font-size: 16px; }
+.app .show .pill { padding: 0 15px; }
+.app .show .round { width: 44px; height: 44px; }
+.pill small { font-size: 13px; font-weight: 400; margin-left: 7px; }
+.app .shaper .seg button { height: 40px; font-size: 15px; padding: 0 13px; }
+.app .shaper .stepper { padding: 0; flex-wrap: nowrap; }
+.app .shaper .stepper .pill { padding: 0; width: 42px; font-size: 24px; }
+.shaper .stepper span { min-width: 38px; font-size: 15px; }
+
+/* ------------------------------------------------------------------ the capo */
+.neck { position: relative; display: flex; margin: 6px 6px 0; }
+.wood { position: absolute; left: 0; right: 0; top: 0; height: 112px; background: center / 100% 100% no-repeat; }
+.app .fret { position: relative; height: 142px; padding: 114px 0 0; font-family: var(--display); font-weight: 400; font-size: 17px; line-height: 1; opacity: 0.86; }
+.app .fret[aria-pressed='true'] { opacity: 1; }
+.fret > span { display: inline-block; min-width: 28px; padding: 5px 0 6px; border-radius: 14px; box-sizing: border-box; }
+.fret[aria-pressed='true'] > span { background: var(--fg); color: var(--paper); }
+.app .fret:first-of-type { font-family: inherit; font-weight: 700; font-size: 14px; }
+.clamp { position: absolute; top: -7px; width: 17px; height: 126px; margin: 0 -8.5px; border-radius: 9px; background: var(--pick); box-shadow: 0 0 0 3px var(--paper), 0 5px 10px 2px rgba(0, 0, 0, 0.35); transition: inset-inline-start 0.28s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.2s; pointer-events: none; }
+.clamp.none { opacity: 0; }
+.capo-book .setting { padding-left: 8px; }
+.map { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 8px 10px; }
+.map > div { display: flex; flex-direction: column; align-items: center; font-family: var(--display); font-size: 20px; line-height: 1.45; }
+.map > div:first-child { align-items: flex-start; font-family: inherit; font-size: 16px; line-height: 29px; margin-right: 4px; }

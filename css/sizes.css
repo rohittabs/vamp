@@ -1,0 +1,556 @@
+/* Everything that is different on other pages than a phone that is held upright. The order counts: a later rule wins.
+   Every size from 320 x 568 to 1920 x 1080 is tried in tests/e2e/fit.test.mjs. */
+
+/* ------------------------------------------------------------------ phones, held upright */
+@media (max-width: 699px) {
+  .app .instrument button { padding: 0 11px; }
+  .top { gap: 9px; }
+  .app .extra .pill { padding: 0 13px; }
+  .app .stepper .pill { padding: 0; width: 40px; }
+  .stepper span { min-width: 54px; }
+}
+@media (min-width: 700px) and (max-aspect-ratio: 11 / 10) {
+  .song { gap: 12px; margin-top: 4px; }
+  .chords { flex: 0 1 auto; padding: 4px; border-radius: 30px; }
+  .app .chord { height: 46px; padding: 0 20px; border-radius: 23px; font-size: 23px; }
+  .capo b { font-size: 24px; }
+}
+/* Narrow phones. */
+@media (max-width: 389px) {
+  .app { --name-size: calc(5.6 * var(--cw)); }
+  .tempo { gap: 6px; }
+  .app .bpm input { width: 58px; font-size: 27px; }
+  .app .instrument button { padding: 0 9px; font-size: 15px; }
+  .app .extra .pill { padding: 0 10px; font-size: 15px; }
+  .extra { gap: 6px; }
+  .app .stepper .pill { width: 36px; font-size: 22px; }
+  .stepper span { min-width: 50px; font-size: 15px; }
+  .app .kit button { font-size: 10.5px; }
+}
+@media (max-width: 374px) {
+  .app .chord-book .face { width: min(158px, 100 * var(--cw) - 208px); height: 112px; }
+  .app .count button { padding: 0 1px; }
+  .count small { font-size: 10.5px; letter-spacing: -0.01em; }
+}
+@media (max-width: 350px) {
+  .app .extra .pill { padding: 0 8px; font-size: 14.5px; }
+  .app .stepper .pill { width: 32px; }
+  .stepper span { min-width: 48px; font-size: 14px; }
+  .app .pill { padding: 0 10px; font-size: 15px; height: 44px; }
+  .app .round { width: 44px; height: 44px; }
+  .top { gap: 6px; }
+  .app .instrument button { padding: 0 8px; font-size: 14px; }
+  .top .logo { height: 30px; }
+  .app .seg button { padding: 0 9px; font-size: 15px; }
+  .app .count button { padding: 0; font-size: calc(4.05 * var(--cw)); }
+  .make { font-size: 14px; }
+  .row { gap: 6px; }
+  .app { --name-size: calc(5.5 * var(--cw)); }
+  .marked .second .hint { display: none; }
+}
+/* While you make a pattern the page needs its height, so the logo and the buttons next to it step aside. */
+@media (max-width: 699px) and (max-height: 880px) {
+  .editing .top > h1, .editing .tools { display: none; }
+}
+/* Short phones: smaller picks, and the guitar gives up some of its room. */
+@media (max-width: 699px) and (max-height: 700px) and (max-aspect-ratio: 11 / 10) {
+  .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(3 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .marked .page { grid-template-rows: auto minmax(58px, 1fr) auto auto auto auto; }
+  .marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.8 * var(--ch) + 4.6 * var(--ch) / var(--lines))); margin-top: 6px; }
+  .tall .page { grid-template-rows: auto minmax(58px, 1fr) auto auto auto auto; }
+  .faders :is(.song, .extra) { display: none; }
+}
+
+/* ------------------------------------------------------------------ tablets, held upright */
+@media (min-width: 700px) and (max-aspect-ratio: 11 / 10) {
+  .editing .page { grid-template-rows: auto minmax(80px, 1fr) auto auto auto auto; }
+  .lots .page { grid-template-rows: auto minmax(60px, 1fr) auto auto auto auto; }
+  .lots .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.5 * var(--ch) + 4.6 * var(--ch) / var(--lines))); }
+  .lots .tip .hint { display: none; }
+  .lots .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; }
+}
+/* With labels above the picks, on all but the tallest tablets. */
+@media (min-width: 700px) and (max-height: 1100px) and (max-aspect-ratio: 11 / 10) {
+  :is(.tags, .faders) .page { grid-template-rows: auto minmax(48px, 1fr) auto auto auto auto; }
+  :is(.tags, .faders) .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.5 * var(--ch) + 4.4 * var(--ch) / var(--lines))); margin-top: 8px; }
+  .heaps .tip .hint { display: none; }
+  .heaps .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; }
+  :is(.heaps, .lots) .tip { --soft: rgba(var(--over-rgb), 0.93); }
+}
+
+/* ------------------------------------------------------------------ making a pattern on a phone */
+/* The tips go, and what a tool can do floats over the guitar. */
+@media (max-width: 699px) and (max-height: 940px) {
+  :is(.lots, .tags, .faders) .tip .hint, .lots.tags .song, .lots.faders :is(.song, .extra) { display: none; }
+  :is(.lots, .tags, .faders) .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; --soft: rgba(var(--over-rgb), 0.93); }
+}
+@media (max-width: 699px) and (max-height: 780px) {
+  .editing .go { padding-top: 6px; padding-bottom: 10px; }
+  .editing .strip { margin-top: 6px; }
+  .editing .make { gap: 6px; }
+  .app .count button { height: 44px; }
+  .app .kit button { height: 46px; }
+  .editing .recount { height: calc(var(--count-size) * 1.18 + 11px); }
+  .recount .kind, .tip .hint { display: none; }
+  .app .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; --soft: rgba(var(--over-rgb), 0.93); }
+  .editing .page { grid-template-rows: auto minmax(84px, 1fr) auto auto auto auto; }
+  .lots .song { display: none; }
+  .lots .page { grid-template-rows: auto minmax(44px, 1fr) auto auto auto auto; }
+}
+@media (max-width: 699px) and (max-height: 600px) {
+  .editing .go { padding-top: 5px; padding-bottom: 8px; }
+  .editing .strip { margin-top: 5px; }
+  .app .count button { height: 42px; }
+  .app .kit button { height: 44px; gap: 1px; font-size: 10px; }
+  .kit svg { height: 19px; }
+  .editing .song { display: none; }
+  .editing .page { grid-template-rows: auto minmax(80px, 1fr) auto auto auto auto; }
+  .lots .page { grid-template-rows: auto minmax(30px, 1fr) auto auto auto auto; }
+}
+
+/* ------------------------------------------------------------------ low windows of any width */
+@media (max-height: 640px) {
+  .top { padding-top: 12px; }
+  .app .pill { height: 42px; }
+  .app .seg button { height: 36px; }
+}
+
+/* ------------------------------------------------------------------ from a tablet on */
+@media (min-width: 700px) {
+  .app .kind { font-size: 13.5px; line-height: 17px; }
+  .app .recount { height: calc(var(--count-size) * 1.18 + 26px); }
+  .count small { font-size: 13px; }
+  .app .pill { height: 54px; padding: 0 24px; border-radius: 27px; font-size: 19px; }
+  .app .round { width: 52px; height: 52px; border-radius: 26px; }
+  .app .seg { border-radius: 30px; padding: 4px; }
+  .app .seg button { height: 46px; padding: 0 20px; border-radius: 23px; font-size: 18px; }
+  .app .count { border-radius: 31px; }
+  .app .count button { height: 54px; padding: 0 17px; border-radius: 27px; font-size: 22px; letter-spacing: 0; }
+  .tail { display: inline; }
+  .count small { line-height: 1.25; }
+  .row { gap: 14px; }
+  .wide { display: flex !important; }
+  .long { display: inline; }
+  .short { display: none; }
+  .sheet { left: var(--pad); right: auto; bottom: 24px; width: 440px; max-height: calc(100 * var(--ch) - 76px); padding-bottom: max(16px, 2.4 * var(--ch)); border-radius: 30px; box-shadow: 0 16px 70px rgba(var(--ink-rgb), 0.5); }
+  .left-handed .sheet { left: auto; right: var(--pad); }
+}
+/* Upright tablets have room for words on the buttons. */
+@media (min-width: 700px) and (max-aspect-ratio: 11 / 10) {
+  .app .tempo .pill:not(.click) { aspect-ratio: auto; padding: 0 24px; }
+  .tempo .pill:not(.click) .as-text { display: inline; }
+  .tempo .as-sign { display: none; }
+}
+@media (min-width: 790px) and (max-aspect-ratio: 11 / 10) {
+  .app .tint { display: flex; }
+}
+@media (min-width: 1010px) and (max-aspect-ratio: 11 / 10) {
+  .app .with { display: flex; }
+}
+
+/* ------------------------------------------------------------------ pages that are wider than they are high */
+@media (min-aspect-ratio: 11 / 10) {
+  .top { flex-wrap: nowrap; }
+  .song { order: 1; flex: 1 1 0; justify-content: center; gap: 10px; }
+  .chords { flex: 0 1 auto; padding: 4px; border-radius: 30px; }
+  .app .chord { height: 46px; padding: 0 13px; border-radius: 23px; font-size: calc(21px * var(--tight, 1)); }
+  .book { top: calc(min(3.2 * var(--ch), 32px) + 60px); bottom: auto; max-height: calc(100 * var(--ch) - var(--high) * 1.38 - min(3.2 * var(--ch), 32px) - 60px - min(6 * var(--ch), 64px)); }
+  .app { --high: min(10.6 * var(--ch), 7 * var(--cw)); --pad: max(min(4.4 * var(--cw), 64px), var(--safe-side)); --gap: min(2.6 * var(--cw), 40px); --play: calc(var(--high) * 1.62); --tempo: 318px; }
+  .page { grid-template: "top top top" auto "mid mid mid" minmax(40px, 1fr) "name name name" auto "more more more" auto "play strip tempo" auto / calc(var(--pad) + var(--play)) minmax(0, 1fr) calc(var(--pad) + var(--tempo)); }
+  .stage { grid-row: 1 / 5; }
+  .slot { --r: min(20.5 * var(--stage-h), 10.4 * var(--stage-w)); --x: max(54%, 100% - 100 * var(--stage-h)); --y: 59%; }
+  .slot-front { --r: min(20.5 * var(--stage-h), 10.4 * var(--stage-w)); --x: max(54%, 100% - 100 * var(--stage-h)); }
+  .left-handed .slot, .left-handed .slot-front { --x: min(46%, 100 * var(--stage-h)); }
+  .editing .slot { --y: 52%; }
+  .make { gap: 10px 14px; }
+  .make > .row { flex: 0 0 auto; }
+  .make > .name-row { flex: 0 0 100%; padding-right: max(0px, 100% - 520px); }
+  .make > .tip { display: none; }
+  .beside { display: flex; align-items: center; gap: 8px; margin-left: 6px; white-space: nowrap; }
+  .app .kit { grid-template-columns: repeat(7, minmax(76px, 1fr)); }
+  .row.extra { justify-content: flex-start; }
+  .side, .extra { justify-self: start; box-sizing: border-box; max-width: max(60 * var(--cw), min(66 * var(--cw), 600px)); }
+  .editing .side { max-width: none; }
+  .extra { max-width: none; }
+  .left-handed :is(.side, .extra) { justify-self: end; }
+  .apart { justify-content: flex-start; gap: 20px; }
+  .left-handed .apart { flex-direction: row-reverse; }
+  .second { gap: min(2 * var(--cw), 28px); }
+  .second .hint { flex: 0 1 auto; min-height: 0; }
+  .app .title { font-size: calc(min(10.4 * var(--ch), 6.2 * var(--cw)) * var(--fit, 1)); white-space: nowrap; }
+  .hint { font-size: max(15px, min(2.7 * var(--ch), 1.7 * var(--cw))); }
+  .strip { --in-line: var(--broad); --lines: var(--broad-lines); --strip: min(calc(100 * var(--cw) - 2 * var(--pad) - var(--play) - var(--tempo) - 2 * var(--gap)), calc(var(--in-line) * var(--fine) * 6.4 * var(--cw))); --pick-size: min(calc(var(--cell) * 1.3), calc(3.4 * var(--ch) + 6.6 * var(--ch) / var(--lines))); margin: min(2.4 * var(--ch), 26px) 0 max(16px, min(3.4 * var(--ch), 36px)) var(--gap); width: calc(var(--strip) + var(--between)); align-self: center; }
+  .go { display: contents; }
+  .app .play { grid-area: play; margin: min(2.4 * var(--ch), 26px) 0 max(16px, min(3.4 * var(--ch), 36px)) var(--pad); align-self: center; }
+  .tempo { grid-area: tempo; position: relative; margin: min(2.4 * var(--ch), 26px) var(--pad) max(16px, min(3.4 * var(--ch), 36px)) 0; align-self: center; justify-content: flex-end; }
+}
+/* High enough for two rows of buttons next to the picks. */
+@media (min-aspect-ratio: 11 / 10) and (min-height: 601px) {
+  .tempo { flex-wrap: wrap; gap: 9px 10px; }
+  .app .tempo .pill { aspect-ratio: auto; flex: 1 1 0; padding: 0 8px; }
+  .app .tempo .click { flex: 1 0 100%; height: 44px; font-size: 17px; }
+  .tempo .as-text { display: inline; }
+  .tempo .as-sign { display: none; }
+}
+/* Shorter words on smaller computers. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1439px) {
+  .count .long { display: none; }
+  .app .count button { padding: 0 10px; font-size: 20px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1199px) {
+  .app { --tempo: 262px; }
+  .app .kit { grid-template-columns: repeat(7, minmax(53px, 1fr)); }
+  .kit .long, .count .long { display: none; }
+  .kit .short { display: inline; }
+  .app .make .pill, .app .extra .pill { padding: 0 17px; font-size: 17px; }
+  .app .make .seg button { padding: 0 9px; }
+  .app .tempo .pill { font-size: 17px; }
+}
+/* Tablets and small windows. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) {
+  .strip { --in-line: var(--low); --lines: var(--low-lines); }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 930px) {
+  .look { display: none !important; }
+}
+/* Where there is not much height or width, the first row of the maker moves up to where the logo is. */
+@media (min-aspect-ratio: 11 / 10) and (max-height: 730px), (min-aspect-ratio: 11 / 10) and (max-width: 1000px) {
+  .app { --name-size: calc(3.1 * var(--cw)); }
+  .editing .top > h1 { visibility: hidden; }
+  .editing .picks { display: none !important; }
+  .editing .side { position: static; z-index: 1; max-width: none; padding-left: 0; padding-right: 0; margin: 0 var(--pad); }
+  .make > .name-row { position: absolute; left: var(--pad); top: min(3.2 * var(--ch), 32px); padding-right: 0; width: min(60 * var(--cw), 100 * var(--cw) - 2 * var(--pad) - 462px); }
+  .editing .song { position: absolute; left: var(--pad); top: calc(100% + 9px); }
+  .left-handed.editing .song { left: auto; right: var(--pad); }
+  .editing .slot, .editing .slot-front { --x: 73%; }
+  .editing .slot { --y: 49%; }
+  .left-handed.editing .slot, .left-handed.editing .slot-front { --x: 27%; }
+  .app .count button, .app .kit button { height: 48px; }
+}
+/* Making a pattern on a tablet that lies on its side. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) and (min-height: 481px) {
+  .slot { --y: 56%; }
+  .editing .side { justify-self: stretch; }
+  .make { flex-wrap: nowrap; gap: 8px; }
+  .make > .row { flex: 1 1 0; min-width: max-content; }
+  .make > .kit-row { min-width: 0; }
+  .make > .name-row { width: calc(100 * var(--cw) - 2 * var(--pad) - 306px); }
+  .app .make .count button { padding: 0 2px; font-size: min(18px, 2 * var(--cw)); }
+  .count small { font-size: min(13px, 1.5 * var(--cw)); line-height: 1.1; letter-spacing: -0.01em; }
+  .tail { display: block; }
+  .app .kit { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .app .kit button { font-size: min(11.5px, 1.5 * var(--cw)); letter-spacing: -0.01em; }
+  .dice .long { display: none; }
+  .extra { gap: 8px; max-width: calc(100 * var(--cw) - 2 * var(--pad)); }
+  .beside { flex: 1 1 0; min-width: 0; }
+  .beside .hint { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.25; }
+  .play-hint { white-space: normal; width: 108px; text-wrap: balance; left: max(43%, calc(62px - var(--pad))); }
+  .play-hint br { display: none; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) and (min-height: 481px) and (max-height: 640px) {
+  .editing .tools { display: none; }
+  .editing .slot { --y: 44%; }
+  .editing .song, .left-handed.editing .song { position: static; flex: 0 0 286px; margin-left: auto; gap: 8px; }
+  .editing .chords { flex: 1 1 0; }
+  .app .song .chord { padding: 0 4px; height: 42px; }
+  .app .capo { padding: 0 12px; }
+  .make > .name-row { width: calc(100 * var(--cw) - 2 * var(--pad) - 300px); }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (min-height: 481px) {
+  .top { gap: 8px; }
+  .app .instrument button { padding: 0 10px; }
+  .app .capo { padding: 0 11px; }
+  .app .song .chord { padding: 0 min(1.4 * var(--cw), 9px); }
+  .beside .hint:not(:last-child) { display: none; }
+  .beside { justify-content: flex-end; }
+}
+
+/* ------------------------------------------------------------------ phones on their side */
+@media (min-aspect-ratio: 11 / 10) and (max-height: 480px) {
+  .app { --tempo: 236px; --name-size: calc(3.5 * var(--cw)); }
+  .side { max-width: calc(70 * var(--cw)); }
+  .app .title { font-size: calc(min(8.6 * var(--ch), 5 * var(--cw)) * var(--fit, 1)); }
+  .tempo { gap: 8px; }
+  .strip { --in-line: var(--low); --lines: var(--low-lines); --pick-size: min(calc(var(--cell) * 1.3), calc(6.4 * var(--ch) + 5.4 * var(--ch) / var(--lines))); margin-top: 6px; margin-bottom: 10px; row-gap: 2px; }
+  .app .play, .tempo { margin-top: 6px; margin-bottom: 10px; }
+  .song { gap: 8px; }
+  .chords { padding: 3px; border-radius: 24px; }
+  .app .chord { height: 34px; padding: 0 calc(9px * var(--snug, 1) * var(--snug, 1)); border-radius: 17px; font-size: calc(18px * var(--tight, 1) * (0.55 + 0.45 * var(--snug, 1))); }
+  .capo b { font-size: 18px; }
+  .look { display: none !important; }
+  .strip { --count-size: max(12.5px, calc(var(--pick-size) * 0.4)); }
+  .app .bpm input { height: 36px; font-size: 25px; line-height: 36px; width: 62px; }
+  .slot, .slot-front { --x: 61%; }
+  .slot { --y: 49.5%; }
+  .left-handed .slot, .left-handed .slot-front { --x: 39%; }
+  .second { margin-top: 2px; }
+  .top { padding-top: 9px; }
+  .top .logo { height: 38px; }
+  .app .round { width: 44px; height: 44px; }
+  .app .pill { height: 40px; padding: 0 14px; font-size: 15px; }
+  .app .seg button { height: 34px; padding: 0 12px; font-size: 15px; }
+  .editing .strip { --in-line: var(--broad); --lines: var(--broad-lines); }
+  .faders .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(4.4 * var(--ch) + 5.2 * var(--ch) / var(--lines))); margin-top: 4px; row-gap: 0; }
+  .app .number { height: 17px; line-height: 17px; margin-top: 2px; font-size: min(12.5px, calc(var(--track) * 0.54)); }
+  .app .make .count button { height: 40px; padding: 0 min(6px, 0.6 * var(--cw)); font-size: min(15.5px, 1.66 * var(--cw)); }
+  .count small { font-size: 11px; }
+  .app .kit { border-radius: 18px; grid-template-columns: repeat(7, minmax(47px, 1fr)); }
+  .app .kit button { height: 40px; gap: 1px; font-size: 10.5px; }
+  .kit svg { height: 19px; }
+  .app .recount { height: calc(var(--count-size) * 1.18 + 10px); }
+  .recount .kind { display: none; }
+  .editing .tools { display: none; }
+  .editing .song, .left-handed.editing .song { position: static; flex: 0 0 auto; max-width: 306px; margin-left: auto; }
+  .make > .name-row { top: 9px; gap: 8px; width: calc(100 * var(--cw) - 2 * var(--pad) - 318px); }
+  .beside .hint { display: none; }
+  .extra { padding-top: 6px; }
+  .editing .slot, .editing .slot-front { --x: 77%; }
+  .editing .slot { --r: min(17 * var(--stage-h), 9 * var(--stage-w)); --y: calc(100% - 93px - var(--r) * 0.98); }
+  .left-handed.editing .slot, .left-handed.editing .slot-front { --x: 24%; }
+  .dots { gap: 2px; }
+  .dots i { width: 4px; height: 4px; }
+  .sheet { bottom: 8px; max-height: calc(100 * var(--ch) - 16px); padding-bottom: max(16px, 2.4 * var(--ch)); }
+  .book { top: 8px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-height: 350px) {
+  .app { --tempo: 214px; }
+  .app .pill { height: 36px; padding: 0 12px; }
+  .app .seg button { height: 31px; padding: 0 11px; }
+  .app .count button { height: 38px; padding: 0 9px; font-size: 16px; }
+  .hint { line-height: 1.25; }
+  .row { gap: 8px; }
+  .make { gap: 6px 8px; }
+  .slot { --y: 47%; }
+  .editing .slot { --y: 44%; }
+  .second .hint { min-height: 2.5em; }
+  .marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(5 * var(--ch) + 4.4 * var(--ch) / var(--lines))); --label: 11px; margin-top: 2px; margin-bottom: 4px; row-gap: 0; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 350px) {
+  .app .beside .quick { height: 28px; }
+  .editing .beside { bottom: calc(100% + 1px); }
+}
+/* Making a pattern on a small phone on its side. The buttons for the speed can wait. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 480px) {
+  .editing { --tempo: 64px; }
+  .editing .tempo .pill { display: none; }
+  .editing .page { grid-template-rows: auto minmax(20px, 1fr) auto auto auto; }
+  .editing .strip { --in-line: var(--broad); --lines: var(--broad-lines); }
+  .count small { display: none; }
+  .app .count { padding: 2px; }
+  .app .make .count button { height: 34px; padding: 0 min(12px, 1.2 * var(--cw)); font-size: min(16px, 2.12 * var(--cw)); }
+  .editing .extra { grid-area: name; align-self: start; justify-self: end; z-index: 2; gap: 5px; padding-top: 0; }
+  .left-handed.editing .extra { justify-self: start; }
+  .app .extra .pill { padding: 0 min(9px, 1.2 * var(--cw)); font-size: 13.5px; }
+  .app .stepper .pill { padding: 0; width: 26px; font-size: 20px; }
+  .stepper span { min-width: 44px; font-size: 13px; }
+  .dice .long { display: none; }
+  .left-handed .make > .row { margin-left: auto; }
+  .make { row-gap: 6px; }
+  .make > .row ~ .row ~ .row { flex: 0 0 100%; }
+  .kit { padding: 2px; }
+  .app .kit button { flex-direction: row; gap: 4px; height: 34px; }
+  .kit svg { height: 17px; width: 22px; }
+  .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad)); }
+  .beside { position: absolute; right: var(--pad); bottom: calc(100% + 5px); margin: 0; --soft: rgba(var(--over-rgb), 0.93); }
+  .editing .slot { --y: calc(100% - 84px - var(--r) * 0.98); }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 830px) and (max-height: 480px) {
+  .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad) - 300px); }
+}
+
+/* ------------------------------------------------------------------ what only fits on a large page */
+/* The picks next to the logo. */
+@media (max-width: 1429px), (max-height: 599px) {
+  .picks { display: none !important; }
+}
+/* Pick or fingers, and black and white. As pictures where there is less room. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1200px) and (min-height: 600px) {
+  .app .with, .app .tint { display: flex; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1180px) and (max-height: 599px) {
+  .app .with { display: flex; }
+  .app.editing .with { display: none; }
+  .icon { display: block; }
+  .with .text { display: none; }
+  .app .with button { padding: 0 11px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (max-height: 660px) {
+  .slot { --y: 55%; }
+}
+@media (min-width: 1430px) and (max-width: 1719px) and (min-height: 600px) {
+  .app .tint { display: none; }
+  .icon { display: block; }
+  .with .text { display: none; }
+  .app .with button { padding: 0 11px; }
+  .app .instrument button { padding: 0 15px; }
+}
+/* The chords as cards with their shapes, next to the guitar. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1200px) and (min-height: 600px) {
+  .song { position: absolute; left: var(--pad); top: calc(100% + 12px); gap: 9px; }
+  .left-handed .song { left: auto; right: var(--pad); }
+  .chords { padding: 0; gap: 8px; background: none; border-radius: 20px; }
+  .app .chord { flex: none; width: 88px; height: 112px; box-sizing: border-box; padding: 8px 0 0; border-radius: 18px; background: var(--paper); color: var(--fg); display: flex; flex-direction: column; align-items: center; font-size: 20px; line-height: 1.1; }
+  .chord-name { font-size: calc(1em * var(--on-card, 1)); }
+  .chart { display: block; width: 84px; flex: 1 1 0; margin: 3px 0 4px; }
+  .dots { margin: 0 0 8px; }
+  .app .capo { height: 112px; width: 74px; padding: 8px 0 0; border-radius: 18px; background: var(--paper); color: var(--fg); flex-direction: column; gap: 0; font-size: 16px; line-height: 1.35; }
+  .app .capo b, .off { flex: 1; display: flex; align-items: center; margin-bottom: 9px; }
+  .app .capo b { font-size: 40px; }
+  .off { font-size: 21px; opacity: 0.75; }
+  .editing .song { top: calc(100% + 12px); }
+  .more { align-self: stretch; min-width: 0; width: 46px; padding: 0 6px; border-radius: 18px; background: rgba(var(--paper-rgb), 0.45); display: flex; align-items: center; justify-content: center; white-space: normal; font-size: 15px; line-height: 1.3; }
+  .sheet.book { width: 466px; }
+}
+
+/* ------------------------------------------------------------------ the windows on a wide page */
+/* Two columns for the chords and the capo. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 640px) and (max-height: 899px) {
+  .sheet.book { width: min(780px, 100 * var(--cw) - 2 * var(--pad)); }
+  .chord-book { display: grid; grid-template-columns: minmax(268px, 1fr) minmax(0, 1.2fr); column-gap: 16px; align-content: start; }
+  .chord-book > :is(.head, .tunes) { grid-column: 1 / -1; }
+  .chord-book .show { padding-bottom: 8px; }
+  .capo-book { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 28px; align-content: start; }
+  .capo-book > :is(.head, .neck, .note) { grid-column: 1 / -1; }
+  .map { flex-wrap: nowrap; padding-bottom: 4px; }
+  .capo-book > .setting { justify-content: flex-end; }
+}
+/* A chord of your own: the strings on one side, the rest next to them. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 540px) and (max-height: 899px) {
+  .sheet.shaper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 16px; align-content: start; width: min(760px, 100 * var(--cw) - 16px); left: var(--side); --side: clamp(8px, 100 * var(--cw) - 768px, var(--pad)); --fret: min(44px, (100 * var(--ch) - 126px) / 5); }
+  .left-handed .sheet.shaper { left: auto; right: var(--side); }
+  .shaper .head { grid-column: 1 / -1; }
+  .shaper .board { margin: 0 0 4px; }
+  .shaper .called { padding-top: 2px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 540px) and (max-height: 480px) {
+  .sheet.shaper { padding-top: 6px; padding-bottom: 6px; --over: 30px; }
+  .shaper .note { margin-top: 0; }
+}
+/* Low windows. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 640px) and (min-height: 481px) and (max-height: 600px) {
+  .sheet.book { padding-top: 9px; padding-bottom: 12px; }
+  .app .chord-book .chip { height: 42px; }
+  .chord-book .show { padding: 4px 4px 2px; }
+  .chord-book .face { height: 118px; }
+  .app .show .pill, .app .show .round { height: 38px; }
+  .show .row { margin-top: 5px; gap: 5px; }
+  .app .show .chord-title { font-size: calc(33px * var(--fit, 1)); }
+  .app .chord-book .key { height: 38px; }
+  .chord-book .keys { padding-bottom: 8px; }
+  .app .chord-book .tune { min-height: 42px; padding: 3px 13px 4px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 640px) and (min-height: 900px) and (max-height: 960px) {
+  .chord-book.book { padding-top: 10px; padding-bottom: 14px; }
+  .chord-book .show { padding: 6px 4px 8px; }
+  .app .chord-book .tune { min-height: 44px; padding: 3px 13px 4px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 640px) and (max-width: 780px) and (max-height: 700px) {
+  .chord-book { column-gap: 10px; }
+  .app .key { font-size: 14.5px; }
+  .key small { font-size: 11.5px; margin-left: 3px; }
+  .face { width: 124px; }
+  .chord-book .show { gap: 4px; }
+}
+
+/* ------------------------------------------------------------------ a mouse, and with it most likely a keyboard */
+/* What the space bar does, in words under Play. */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .play-hint { display: block; }
+  .go { padding-bottom: 42px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) and (min-aspect-ratio: 11 / 10) {
+  .app .play, .app .tempo, .app .strip { margin-bottom: max(40px, min(3.4 * var(--ch), 44px)); }
+}
+@media (hover: hover) and (pointer: fine) and (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 1000px) and (min-height: 481px) {
+  .app .play { margin-bottom: 56px; }
+}
+/* The shortcuts in two columns or in one, and the buttons that open them. */
+@media (min-width: 760px) {
+  .sheet.key-sheet { width: min(860px, 100 * var(--cw) - 2 * var(--pad)); }
+}
+@media (max-width: 759px) {
+  .key-lists { columns: 1; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 760px) {
+  .app .for-keys { display: flex; align-items: center; }
+  span.for-keys { display: inline !important; }
+}
+@media (hover: hover) and (pointer: fine) and (min-aspect-ratio: 11 / 10) and (max-width: 1199px) {
+  .app .tools .for-keys { display: none; }
+}
+
+/* ------------------------------------------------------------------ labels above the picks */
+/* Labels take room, so the words below the name step aside where the page is low. */
+@media (min-aspect-ratio: 11 / 10) and (max-height: 600px) {
+  .marked .side { display: flex; align-items: center; gap: 20px; max-width: calc(100 * var(--cw) - 2 * var(--pad)); }
+  .left-handed.marked .side { flex-direction: row-reverse; }
+  .marked .second { margin-top: 0; }
+  .marked .second .hint { display: none; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) {
+  .tempo { gap: 9px; }
+}
+/* So many labels that the page has to scroll. */
+@media (max-aspect-ratio: 11 / 10), (max-height: 480px) {
+  .heaps .page { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (min-width: 700px) and (min-height: 1101px) and (max-height: 1260px) and (max-aspect-ratio: 11 / 10) {
+  .tags .page { grid-template-rows: auto minmax(40px, 1fr) auto auto auto auto; }
+}
+/* The guitar makes room for two lines of beats. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 731px) {
+  .editing.two-rows .slot { --y: 48%; }
+  .editing.two-rows.heaps .slot { --y: 43%; }
+}
+/* The smallest phones on their side. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 620px) {
+  .editing .extra { gap: 3px; }
+  .app .extra .pill { padding: 0 5px; font-size: 13px; }
+  .app .stepper .pill { padding: 0; width: 22px; }
+  .stepper span { min-width: 40px; font-size: 12.5px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1200px) and (min-height: 600px) and (max-height: 730px) {
+  .make > .name-row { width: calc(100 * var(--cw) - 2 * var(--pad) - 722px); }
+}
+/* Low windows leave out what a beat is called. */
+@media (max-height: 760px) {
+  .heaps .kind { display: none !important; }
+  .heaps .beat { padding-bottom: 0; }
+}
+/* Making a pattern on a low laptop window: two lines of beats with every label need the height, so the picks are a little smaller. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 481px) and (max-height: 730px) {
+  .editing.two-rows.heaps .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .editing.two-rows.heaps .slot { --y: 44%; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 731px) and (max-height: 850px) {
+  .editing.two-rows.heaps .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .editing.two-rows.heaps .slot { --y: 38%; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 481px) and (max-height: 600px) {
+  .editing.heaps .slot { --y: 46%; }
+  .editing.two-rows .slot { --y: 44%; }
+  .editing.two-rows.heaps .slot { --y: 40%; }
+}
+/* Playing: labels push the name up, and the guitar makes room for it. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 601px) {
+  .marked.heaps .slot { --y: 55%; }
+  .marked.two-rows .slot { --y: 52%; }
+  .marked.heaps.two-rows .slot { --y: 47%; }
+}
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 601px) and (max-height: 660px) {
+  .marked.heaps .slot { --y: 52%; }
+  .marked.two-rows .slot { --y: 51%; }
+  .marked.heaps.two-rows .slot { --y: 46%; }
+}
+/* And the chords show their names only. */
+@media (min-aspect-ratio: 11 / 10) and (min-width: 1200px) and (min-height: 600px) and (max-height: 850px) {
+  .editing.two-rows.heaps .chart { display: none; }
+  .app.editing.two-rows.heaps .chord { width: auto; min-width: 64px; height: 52px; padding: 7px 13px 0; }
+  .app.editing.two-rows.heaps .capo { width: auto; height: 52px; flex-direction: row; align-items: center; gap: 9px; padding: 0 16px; }
+  .app.editing.two-rows.heaps :is(.capo b, .off) { flex: none; margin: 0; font-size: 20px; }
+}
+/* Short phones with three lines of beats. */
+@media (max-width: 699px) and (max-height: 760px) and (max-aspect-ratio: 11 / 10) {
+  .tall.marked .page { grid-template-rows: auto minmax(34px, 1fr) auto auto auto auto; }
+  .tall.marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.2 * var(--ch) + 4.2 * var(--ch) / var(--lines))); row-gap: 0; }
+}

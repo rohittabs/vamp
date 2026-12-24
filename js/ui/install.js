@@ -1,0 +1,48 @@
+// Vamp as an app on the home screen. Some browsers offer that to the page, and then there is a button for it.
+// On an iPhone and an iPad people have to do it by hand, so there it says how.
+
+let offer = null;
+let tell = () => {};
+
+const isApp = () => navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+
+// An iPad says that it is a Mac, but no Mac can be touched.
+const isApple = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+
+// Listens from the start, because the browser asks only once, and early.
+export function watchForOffer() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    offer = e;
+    tell();
+  });
+  window.addEventListener('appinstalled', () => {
+    offer = null;
+    tell();
+  });
+}
+
+// changed: something to do as soon as there is an offer, or none any more.
+export function onOffer(changed) {
+  tell = changed;
+}
+
+export function takeOffer() {
+  const e = offer;
+  offer = null;
+  tell();
+  return e && e.prompt();
+}
+
+// What to say about it, and whether there is a button.
+export function howToInstall() {
+  if (isApp()) {
+    return { words: 'You are using it as an app. It also opens without the internet.', offer: false };
+  }
+  const later = 'After the first time it also opens without the internet.';
+  if (isApple()) {
+    return { words: `Tap Share, then Add to Home Screen. ${later}`, offer: false };
+  }
+  return { words: `Put Vamp on your home screen. ${later}`, offer: !!offer };
+}

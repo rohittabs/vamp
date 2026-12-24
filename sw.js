@@ -1,0 +1,143 @@
+// The service worker: after the first visit Vamp opens at once, and without the internet as well.
+
+// The version of Vamp. `node tools/version.mjs` counts it up, here and in the pages, and writes the list below.
+const VERSION = 1;
+
+// Everything that the pages need. The recordings are not here, because they are big: js/audio/recordings.js keeps the ones that somebody plays.
+const FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css?v=1',
+  'css/base.css?v=1',
+  'css/first.css?v=1',
+  'css/fonts.css?v=1',
+  'css/sheets.css?v=1',
+  'css/sizes.css?v=1',
+  'js/audio/kit.js?v=1',
+  'js/audio/player.js?v=1',
+  'js/audio/pluck.js?v=1',
+  'js/audio/recordings.js?v=1',
+  'js/audio/sound.js?v=1',
+  'js/core/brand.js?v=1',
+  'js/core/chart.js?v=1',
+  'js/core/chords.js?v=1',
+  'js/core/instruments.js?v=1',
+  'js/core/own.js?v=1',
+  'js/core/pattern.js?v=1',
+  'js/core/presets.js?v=1',
+  'js/core/shapes.js?v=1',
+  'js/core/shortcuts.js?v=1',
+  'js/core/storage.js?v=1',
+  'js/core/tour.js?v=1',
+  'js/core/trail.js?v=1',
+  'js/engine.js?v=1',
+  'js/main.js?v=1',
+  'js/stage/drawing-2d.js?v=1',
+  'js/stage/drawing.js?v=1',
+  'js/stage/front-view.js?v=1',
+  'js/stage/hand-data.js?v=1',
+  'js/stage/hand.js?v=1',
+  'js/stage/math.js?v=1',
+  'js/stage/motion.js?v=1',
+  'js/stage/pick-mesh.js?v=1',
+  'js/stage/pick-shape.js?v=1',
+  'js/stage/places.js?v=1',
+  'js/stage/pose.js?v=1',
+  'js/stage/shaders.js?v=1',
+  'js/stage/shoe.js?v=1',
+  'js/stage/stage.js?v=1',
+  'js/ui/after.js?v=1',
+  'js/ui/app.js?v=1',
+  'js/ui/awake.js?v=1',
+  'js/ui/capo.js?v=1',
+  'js/ui/chord-book.js?v=1',
+  'js/ui/dress.js?v=1',
+  'js/ui/first.js?v=1',
+  'js/ui/header.js?v=1',
+  'js/ui/install.js?v=1',
+  'js/ui/keyboard.js?v=1',
+  'js/ui/maker.js?v=1',
+  'js/ui/places.js?v=1',
+  'js/ui/shaper.js?v=1',
+  'js/ui/shapes.js?v=1',
+  'js/ui/state.js?v=1',
+  'js/ui/strip.js?v=1',
+  'js/ui/strokes.js?v=1',
+  'js/ui/view.js?v=1',
+  'assets/fonts/Caprasimo.woff2',
+  'assets/fonts/Figtree-more.woff2',
+  'assets/fonts/Figtree.woff2',
+  'assets/hand-skin.jpg',
+  'assets/icons/apple-touch-icon.png',
+  'assets/icons/favicon-32.png',
+  'assets/icons/favicon.svg',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/icon-maskable-512.png',
+  'assets/icons/icon.svg',
+  'assets/logo-dark.svg',
+  'assets/logo-mark.svg',
+  'assets/logo.svg',
+  'assets/picks/both.webp',
+  'assets/picks/campfire.webp',
+  'assets/picks/chuck.webp',
+  'assets/picks/down.webp',
+  'assets/picks/flutter.webp',
+  'assets/picks/lazy.webp',
+  'assets/picks/miss.webp',
+  'assets/picks/off.webp',
+  'assets/picks/own.webp',
+  'assets/picks/quick.webp',
+  'assets/picks/shuffle.webp',
+  'assets/picks/sixteens.webp',
+  'assets/picks/sorts.webp',
+  'assets/picks/threes.webp',
+];
+
+const CACHE = `vamp-v${VERSION}`;
+
+// So long the network has time to bring a page, in milliseconds. After that you get the one from the last time.
+const PATIENCE = 3000;
+
+self.addEventListener('install', (event) => {
+  // Always from the server: a browser may use a file from GitHub Pages for ten minutes without asking whether there is a new one.
+  const fresh = FILES.map((file) => new Request(file, { cache: 'no-cache' }));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(fresh))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  const old = (name) => name.startsWith('vamp-v') && name !== CACHE;
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter(old).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// A page comes from the network, so that a new version is there at once. Everything that belongs to it has the version in its address, or
+// hardly ever changes, so it comes from the cache.
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
+    return;
+  }
+  event.respondWith(
+    request.mode === 'navigate' ? openPage(request) : caches.match(request).then((hit) => hit || fetch(request)),
+  );
+});
+
+async function openPage(request) {
+  const kept = caches.match(request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'));
+  const late = new Promise((done) => {
+    setTimeout(done, PATIENCE);
+  });
+  const answer = fetch(request.url, { cache: 'no-cache' }).catch(() => null);
+  return (await Promise.race([answer, late])) || (await kept) || (await answer) || Response.error();
+}

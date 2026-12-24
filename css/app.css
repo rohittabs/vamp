@@ -1,0 +1,194 @@
+/* The app: the guitar in the middle, the name and the strokes of a pattern below it, and the row with Play. This file is
+   for a phone that is held upright. sizes.css has everything that is different on other pages, sheets.css has the windows. */
+
+/* --cw and --ch are one percent of the page's width and height, see setPercents() in js/ui/places.js.
+   What the page looks like depends on these words at .app:
+   editing: a pattern is being made, left-handed, mono: black and white, marked: there are labels above the picks,
+   tags, heaps: more than one or two of them above one pick, faders: a bar for every stroke, tall, lots: three lines of beats,
+   two-rows: two lines of beats on a wide page. */
+.app { position: relative; height: 100%; --pad: max(min(5.2 * var(--cw), 44px), var(--safe-side)); --high: min(14.6 * var(--cw), 9.4 * var(--ch)); --strip: calc(100 * var(--cw) - 2 * var(--pad)); --gap: min(2.2 * var(--cw), 18px); }
+.page { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template: "top" auto "mid" minmax(96px, 1fr) "name" auto "strip" auto "more" auto "go" auto / minmax(0, 1fr); }
+.stage { grid-row: 1 / 3; grid-column: 1 / -1; }
+.slot { --r: min(28 * var(--stage-w), 26 * var(--stage-h)); --x: 41%; --y: calc(100% - var(--r) * 1.14); }
+.slot-front { --r: min(28 * var(--stage-w), 26 * var(--stage-h)); --x: 50%; --y: 50%; }
+.left-handed .slot { --x: 59%; }
+
+/* ------------------------------------------------------------------ buttons of all kinds */
+.app .pill { height: 46px; padding: 0 15px; border-radius: 23px; background: var(--soft); font-weight: 700; font-size: 16px; white-space: nowrap; }
+.app a.pill { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+.app .full { background: var(--fg); color: var(--body); }
+.app .round { flex: none; width: 46px; height: 46px; border-radius: 23px; background: var(--soft); display: flex; align-items: center; justify-content: center; }
+.app .quick { position: relative; flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--soft); font-weight: 700; font-size: 14px; white-space: nowrap; }
+/* A small button is easier to hit than it looks. */
+.app .quick::after { content: ''; position: absolute; inset: -6px 0; }
+.app button:disabled { opacity: 0.42; cursor: default; }
+/* One of a few. */
+.seg { display: flex; padding: 3px; border-radius: 24px; background: var(--soft); }
+.app .seg button { height: 40px; padding: 0 13px; border-radius: 20px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.app .seg button[aria-pressed='true'], .app .pill[aria-pressed='true'] { background: var(--fg); color: var(--body); }
+/* Less, how much, more. */
+.row.stepper { gap: 0; border-radius: 27px; background: var(--soft); }
+.app .stepper .pill { background: none; font-size: 24px; }
+.stepper span { min-width: 58px; text-align: center; font-size: 16px; font-weight: 700; }
+.row { display: flex; align-items: center; gap: 8px; }
+.icon-line { fill: none; stroke: currentColor; stroke-width: var(--line, 2.4); stroke-linecap: round; stroke-linejoin: round; }
+.art { display: block; background: center / contain no-repeat; }
+.mono :is(.art, .wood) { filter: grayscale(1); }
+/* Not everything has room on every page. long and short: two ways to say it. for-keys: only for somebody with a keyboard. */
+.long, .icon, .beside, .app .with, .app .tint, .app .for-keys, .as-text, .play-hint { display: none; }
+.wide { display: none !important; }
+.tail { display: block; }
+
+/* ------------------------------------------------------------------ the logo and the buttons next to it */
+.top { grid-area: top; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: min(3.2 * var(--ch), 32px) var(--pad) 0; pointer-events: none; --soft: rgba(var(--over-rgb), 0.93); }
+.top > * { pointer-events: auto; }
+.top h1 { flex: none; margin: 0; line-height: 0; }
+.logo { display: block; width: auto; height: clamp(30px, min(6.2 * var(--ch), 10 * var(--cw)), 60px); overflow: visible; }
+.top h1 button { line-height: 0; }
+.picks { gap: min(0.35 * var(--cw), 8px); margin-left: min(1.6 * var(--cw), 40px); }
+.picks button { flex: none; width: min(46px, 2.78 * var(--cw)); height: 54px; display: flex; align-items: center; justify-content: center; transition: transform 0.25s; }
+.picks button[aria-pressed='true'] { transform: translateY(7px) scale(1.16) rotate(-6deg); }
+.picks .art { width: 96%; height: 96%; }
+.tools { margin-left: auto; display: flex; gap: inherit; order: 2; }
+.eyes svg { transition: transform 0.9s; }
+.eyes[data-front='true'] svg { transform: rotate(180deg); }
+
+/* ------------------------------------------------------------------ the chords and the capo */
+.song { order: 3; flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; }
+.chords { flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 3px; border-radius: 24px; background: var(--soft); }
+/* --tight: how much smaller the names are when there is a lot to read. */
+.app .chord { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 min(1.5 * var(--cw), 8px); border-radius: 21px; font-family: var(--display); font-weight: 400; font-size: calc(min(19px, 4.8 * var(--cw)) * var(--tight, 1)); line-height: 1.15; white-space: nowrap; transition: background-color 0.12s, color 0.12s; }
+.app .chord[aria-current='true'] { background: var(--fg); color: var(--body); }
+.app .chord.again { opacity: 0.45; }
+.chord-name { display: block; width: min-content; max-width: 100%; margin: 0 auto; white-space: normal; font-size: calc(1em * var(--in-row, 1)); line-height: 1.08; }
+.chord-name.cut { overflow: hidden; text-overflow: ellipsis; }
+/* The beats of a bar. */
+.dots { display: flex; justify-content: center; gap: 4px; height: 5px; margin-top: 3px; }
+.dots i { width: 5px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.32; transition: opacity 0.08s; }
+.chord[aria-current='true'] .dots i { opacity: 0.38; }
+.chord[aria-current='true'] .dots i.on { opacity: 1; }
+.chart { display: none; background: center / contain no-repeat; }
+.more { flex: none; min-width: 48px; box-sizing: border-box; padding: 0 9px 0 4px; font-size: 13.5px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app .capo { flex: none; display: flex; align-items: center; gap: 6px; }
+.capo b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1; }
+.off { display: none; }
+
+/* ------------------------------------------------------------------ the name of the pattern */
+.side { grid-area: name; position: relative; padding: 0 var(--pad); }
+.apart { justify-content: space-between; }
+.second { margin-top: 6px; gap: 14px; }
+.second .hint { flex: 1 1 0; min-height: 2.7em; display: flex; align-items: center; }
+/* --fit: how much smaller a long name is. */
+.app .title { margin: 0; font-family: var(--display); font-weight: 400; font-size: calc(min(8.7 * var(--cw), 5.6 * var(--ch)) * var(--fit, 1)); line-height: 1.06; letter-spacing: -0.01em; }
+.app h2.title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0.04em 0 0.16em; margin: -0.04em 0 -0.16em; }
+.hint { margin: 0; font-size: max(15px, min(4.1 * var(--cw), 2.1 * var(--ch))); line-height: 1.35; text-wrap: balance; }
+.app .three { flex: none; position: relative; width: 76px; height: 48px; }
+.three .art { position: absolute; width: 38px; height: 44px; }
+.three .art:nth-child(1) { left: 0; top: 4px; transform: rotate(-16deg); }
+.three .art:nth-child(2) { left: 38px; top: 4px; transform: rotate(16deg); }
+.three .art:nth-child(3) { left: 19px; top: 0; }
+.app .make-own { flex: none; display: flex; align-items: center; gap: 8px; }
+.make-own .plus { fill: none; stroke: var(--body); stroke-width: 9; stroke-linecap: round; }
+
+/* ------------------------------------------------------------------ making a pattern */
+.make { display: flex; flex-flow: row wrap; gap: 8px; }
+.make > * { flex: 1 0 100%; box-sizing: border-box; }
+.app .colour { flex: none; width: 44px; height: 46px; background: center / contain no-repeat; }
+.app input.title { flex: 1 1 0; width: 0; min-width: 0; padding: 2px 0; border-bottom: 3px solid var(--soft); font-size: min(var(--name-size, 6.3 * var(--cw)), 40px); }
+.app .close { width: 44px; height: 44px; }
+.app .count { flex: 1 1 auto; border-radius: 27px; }
+.app .count button { flex: 1 1 auto; height: 52px; padding: 0 2px; border-radius: 24px; font-family: var(--display); font-weight: 400; font-size: min(17px, 4.05 * var(--cw)); line-height: 1.1; white-space: nowrap; letter-spacing: -0.012em; }
+.count small { display: block; font-family: var(--text); font-weight: 600; font-size: 11.5px; line-height: 1.15; letter-spacing: 0; }
+.kit { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 20px; background: var(--soft); }
+.app .kit button { height: 50px; border-radius: 17px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 1.1; white-space: nowrap; }
+.app .kit button[aria-pressed='true'] { background: var(--fg); color: var(--body); }
+.kit svg { display: block; height: 22px; width: 26px; overflow: visible; fill: currentColor; }
+.kit .icon-line { fill: none; }
+.kit text { font: 700 14px var(--text); letter-spacing: -0.2px; }
+.tip { min-height: 32px; }
+.tip .hint { flex: 1 1 0; }
+.extra { grid-area: more; position: relative; padding: min(1.6 * var(--ch), 16px) var(--pad) 0; }
+.row.extra { justify-content: space-between; }
+.app .dice { display: flex; align-items: center; gap: 9px; }
+
+/* ------------------------------------------------------------------ the strokes */
+/* How many beats stand in a line depends on the page: --slim is for a phone, --broad for a wide page and --low for a low one,
+   each with the number of lines. They come from js/ui/strip.js, like --fine: the most strokes that a beat of this pattern has,
+   --labels: the most labels that stand above one pick, and --caption: room for what a beat is called.
+   --between: the space between two beats, --beat and --cell: how wide a beat and a stroke in the finest beat are,
+   --pick-size, --count-size, --label: how high a pick, a count and a label are. */
+.strip { grid-area: strip; position: relative; display: flex; flex-wrap: wrap; --in-line: var(--slim); --lines: var(--slim-lines); --between: calc(var(--strip) * 0.022); --beat: calc(var(--strip) / var(--in-line) - var(--between)); --cell: calc(var(--beat) / var(--fine)); --pick-size: min(calc(var(--cell) * 1.3), calc(3.2 * var(--ch) + 5.2 * var(--ch) / var(--lines))); --count-size: max(14px, calc(var(--pick-size) * 0.4)); --label: clamp(calc(14.5px - var(--labels) * 0.9px), calc(var(--pick-size) * 0.3), 20px); row-gap: calc(var(--pick-size) * 0.14); margin: min(1.9 * var(--ch), 20px) calc(var(--pad) - var(--between)) 0 var(--pad); }
+.beat { flex: 0 0 calc(100% / var(--in-line)); box-sizing: border-box; padding: 0 var(--between) var(--caption, 0px) 0; position: relative; }
+.line { display: flex; align-items: flex-start; }
+.app .step { flex: 0 0 calc(var(--beat) / var(--strokes)); min-width: 0; padding-bottom: calc(var(--count-size) * 1.18); text-align: left; }
+.step { position: relative; }
+.editing .step { padding-bottom: 0; }
+
+/* A pick for every stroke, the way it moves: down or up. js/ui/dress.js has the colours. */
+.step svg.pick { position: relative; display: block; height: var(--pick-size); width: calc(var(--pick-size) * 0.71); margin-left: calc((var(--cell) - var(--pick-size) * 0.71) / 2); overflow: visible; transform: scale(var(--loud)); transition: transform 0.12s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.step.now svg.pick { transform: translateY(8%) scale(calc(var(--loud) * 1.14)); }
+.step.now.up svg.pick { transform: translateY(-8%) scale(calc(var(--loud) * 1.14)); }
+.pick .turn { transform: translate(0, -7px); transition: transform 0.25s; }
+.up .pick .turn { transform: translate(0, 7px) rotate(180deg); }
+.pick .mark { transform: translate(0, -17px); }
+.up .pick .mark { transform: translate(0, 17px); }
+.pick .body { stroke-width: 3.4; }
+.pick :is(.wave, .cross) { fill: none; stroke-linecap: round; }
+.pick .cross { stroke-width: 10; }
+.pick .wave { stroke-width: var(--brush); }
+.strum .body { fill: var(--pick); stroke: var(--ink); }
+.strum .mark { fill: var(--on-pick); }
+.strum .wave { stroke: var(--on-pick); }
+.chuck .body { fill: var(--chuck); stroke: var(--chuck-edge); }
+.chuck .cross { stroke: var(--chuck-mark); }
+.ghost .body { fill: var(--ghost); stroke: var(--ghost-edge); }
+.ghost .mark { fill: var(--ghost-mark); }
+.now.ghost .body { fill: var(--ghost-now); }
+.now.ghost .mark { fill: var(--ghost-mark-now); }
+/* The stroke that the keys write next. */
+:is(.step, .level)[aria-current='true']::before { content: ''; position: absolute; left: calc(var(--cell) * 0.02); width: calc(var(--cell) * 0.96); top: calc(var(--label) * var(--labels) - 3px); height: calc(var(--pick-size) + 6px); border-radius: 12px; background: var(--soft); box-shadow: inset 0 0 0 2.5px var(--fg); }
+
+/* The labels: an accent, P.M. and so on, with a dashed line for as long as it goes on. */
+.labels { display: flex; flex-direction: column; justify-content: flex-end; height: calc(var(--label) * var(--labels)); font-weight: 700; font-size: max(10.5px, calc(var(--label) * 0.8)); line-height: 1; white-space: nowrap; }
+.labels > span { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; height: var(--label); width: var(--cell); }
+.labels > .goes-on { width: 100%; }
+.labels > .goes-on.last { width: calc(100% + var(--between)); }
+.labels > .begins.goes-on { justify-content: flex-start; padding-left: calc((var(--cell) - var(--pick-size) * 0.71) / 2); box-sizing: border-box; }
+.labels i { flex: 1 1 0; min-width: 0; height: 2px; background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); opacity: 0.8; }
+.app .labels svg { display: block; flex: none; height: calc(var(--label) * 0.74); width: var(--cell); margin: calc(var(--label) * 0.13) 0; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* What you count, and what that is called. */
+.app .counts { position: absolute; left: 0; bottom: 0; width: var(--beat); display: flex; flex-wrap: wrap; pointer-events: none; font-family: var(--display); font-weight: 400; font-size: var(--count-size); line-height: 1.18; }
+.counts span { flex: 0 0 var(--cell); margin-right: calc(var(--beat) / var(--strokes) - var(--cell)); text-align: center; }
+.counts .quiet { opacity: 0.78; }
+.app .kind { flex: 0 0 100%; margin: 0; font-family: var(--text); font-weight: 600; font-size: 12px; line-height: 15px; letter-spacing: 0; white-space: nowrap; text-align: center; }
+.app p.kind { box-sizing: border-box; padding-right: calc(100% - var(--beat)); display: flex; justify-content: center; margin-top: calc(var(--pick-size) * -0.14); }
+.app .recount { position: relative; pointer-events: auto; height: calc(var(--count-size) * 1.18 + 23px); align-content: center; border-radius: 20px; background: var(--soft); margin-top: 4px; }
+.app .recount::after { content: ''; position: absolute; inset: -4px 0 -6px; }
+.faders .recount .kind { display: none; }
+.app.faders .recount { height: calc(var(--count-size) * 1.18 + 9px); }
+
+/* A bar and a number for every stroke: the volume, the palm mute or the brush. */
+.level { flex: 0 0 calc(var(--beat) / var(--strokes)); min-width: 0; position: relative; touch-action: none; --track: min(calc(var(--cell) * 0.86), 46px); }
+.fader { position: relative; touch-action: none; cursor: ns-resize; outline: 0; }
+.track { position: relative; display: block; height: calc(var(--pick-size) - 4px); width: var(--track); margin-left: calc((var(--cell) - var(--track)) / 2); border-radius: min(10px, calc(var(--track) * 0.3)); background: var(--soft); overflow: hidden; }
+.track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pick); }
+.chuck .track i { background: var(--chuck); }
+.fader:focus-visible .track { outline: 3px solid var(--fg); outline-offset: 2px; }
+.app .number { display: block; box-sizing: border-box; margin: 3px 0 0 calc((var(--cell) - var(--track)) / 2); width: var(--track); height: 20px; border-radius: min(7px, calc(var(--track) * 0.3)); background: rgba(var(--paper-rgb), 0.72); text-align: center; font-weight: 700; font-size: min(13.5px, calc(var(--track) * 0.54)); line-height: 20px; font-variant-numeric: tabular-nums; touch-action: none; cursor: text; }
+.app .number:focus { outline: 2.5px solid var(--fg); outline-offset: 0; background: var(--paper); }
+
+/* ------------------------------------------------------------------ Play, the speed and the metronome */
+.go { grid-area: go; position: relative; display: flex; align-items: center; justify-content: space-between; gap: min(3 * var(--cw), 30px); padding: min(2 * var(--ch), 22px) var(--pad) max(18px, min(3 * var(--ch), 34px)); }
+.app .play { flex: none; position: relative; width: calc(var(--high) * 1.62); height: calc(var(--high) * 1.38); }
+.play svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--fg); }
+.play text { font: 400 25px var(--display); fill: var(--body); }
+.play-hint { position: absolute; left: max(43%, calc(88px - var(--pad))); top: 100%; transform: translateX(-50%); margin-top: 2px; font-size: 13.5px; line-height: 16px; text-align: center; white-space: nowrap; }
+.tempo { display: flex; align-items: center; gap: min(2.4 * var(--cw), 18px); }
+.bpm { display: block; text-align: center; font-size: 13px; line-height: 1.2; cursor: text; }
+.app .bpm input { display: block; width: 72px; height: 44px; margin: 0 auto 3px; border-radius: 15px; background: var(--soft); text-align: center; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 44px; font-variant-numeric: tabular-nums; }
+.app .tempo .pill { flex: none; aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.as-sign { font-size: 25px; line-height: 1; }
+.app .click[aria-pressed='true'] { background: var(--soft); color: inherit; }
+.app .click[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 2px var(--soft); }
+.click svg { display: block; flex: none; }
