@@ -398,7 +398,7 @@ export const TOUR = {
       s: { level: 'off' },
       rows: [
         ['iPhone, iPad', 'Safari, Share, Add to Home Screen'],
-        ['Android', 'Chrome menu, Install app'],
+        ['Android', 'Chrome menu, Add to Home screen'],
         ['Computer', 'The install button in the address bar'],
       ],
     },
@@ -422,6 +422,7 @@ export const TOUR = {
       s: { level: 'shuffle' },
       steps: [
         'If you clear the data of your browser, the patterns you made are gone too.',
+        'Safari does that by itself after a week without Vamp. An app on the home screen keeps them.',
         'Every browser and every device keeps its own patterns.',
         'The first visit loads the sounds, about 2 MB. After that they are there.',
         'On a device without 3D you see a drawing of the guitar. Everything else is the same.',

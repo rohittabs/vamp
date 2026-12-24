@@ -41,8 +41,16 @@ export function howToInstall() {
     return { words: 'You are using it as an app. It also opens without the internet.', offer: false };
   }
   const later = 'After the first time it also opens without the internet.';
-  if (isApple()) {
-    return { words: `Tap Share, then Add to Home Screen. ${later}`, offer: false };
+  if (offer) {
+    return { words: `Put Vamp on your home screen. ${later}`, offer: true };
   }
-  return { words: `Put Vamp on your home screen. ${later}`, offer: !!offer };
+  if (isApple()) {
+    // The app and Safari do not share anything on an iPhone. Safari also forgets a page that nobody opens for a week.
+    const steps = 'Tap Share, then Add to Home Screen. No Share there? Look in the menu next to the address.';
+    return { words: `${steps} The app keeps its own patterns, so make yours there. ${later}`, offer: false };
+  }
+  return {
+    words: `Your browser can put Vamp on your home screen or in your dock. Look in its menu. ${later}`,
+    offer: false,
+  };
 }
