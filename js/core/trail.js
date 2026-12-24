@@ -13,20 +13,32 @@ const SWING = 58;
 const LEFT = 34;
 const LONG = 368;
 
-// More strokes than this cannot be told apart. Then it is only the first beats of the bar.
+// More strokes than this cannot be told apart, nor strokes that are closer together than this. Then it is only the first beats of the bar.
 const MOST = 12;
+const CLOSEST = 22;
 
 const CROSS = 'M-14-14l28 28M14-14l-28 28';
 const FACE =
   '<ellipse cx="-12" cy="-4" rx="5.4" ry="8.4"/><ellipse cx="12" cy="-4" rx="5.4" ry="8.4"/><ellipse cx="0" cy="14" rx="4" ry="5"/>';
 
-// How many beats of a pattern the picture shows.
-export function beatsInTrail(p) {
-  let beats = 1;
-  while (beats < p.beats && p.first[beats] + p.pers[beats] <= MOST) {
-    beats++;
+// When every stroke comes, counted in beats. The last number is the end of the bar.
+const timesOf = (p) => (p.swing ? p.late : p.flat).t;
+
+// The shortest way in the picture from one stroke to the next, when it shows so many beats.
+function closest(p, beats, strokes) {
+  const t = timesOf(p);
+  const gaps = Array.from({ length: strokes }, (_, i) => t[i + 1] - t[i]);
+  return (Math.min(...gaps) / beats) * LONG;
+}
+
+// How much of a pattern the picture shows.
+export function partInTrail(p) {
+  const strokesIn = (beats) => (beats < p.beats ? p.first[beats] : p.steps.length);
+  let beats = p.beats;
+  while (beats > 1 && (strokesIn(beats) > MOST || closest(p, beats, strokesIn(beats)) < CLOSEST)) {
+    beats--;
   }
-  return beats;
+  return { beats, strokes: strokesIn(beats) };
 }
 
 // How high the hand is at b beats: 0 is on the strings, 1 is past the last one.
@@ -54,16 +66,14 @@ function letters(word, x, y, size, colour) {
 
 // colours: see coloursOf() in ui/dress.js. Gives back a picture for a style sheet, and how much wider than high it is.
 export function drawTrail(p, colours) {
-  const beats = beatsInTrail(p);
-  const times = (p.swing ? p.late : p.flat).t;
-  const n = beats < p.beats ? p.first[beats] : p.steps.length;
+  const { beats, strokes } = partInTrail(p);
+  const times = timesOf(p);
   const x = (b) => LEFT + (b / beats) * LONG;
   const line = [];
   for (let at = -10; at <= WIDE + 10; at += 2) {
     line.push(`${at} ${(LINE + SWING * heightAt(p, ((at - LEFT) / LONG) * beats)).toFixed(1)}`);
   }
-  const gaps = Array.from({ length: n }, (_, i) => x(times[i + 1]) - x(times[i]));
-  const scale = Math.min(0.5, Math.min(...gaps) / 92).toFixed(3);
+  const scale = Math.min(0.5, closest(p, beats, strokes) / 92).toFixed(3);
   const looks = [
     { fill: colours.ghost, edge: colours['ghost-edge'], sign: `<g fill="${colours['ghost-mark']}">${FACE}</g>` },
     { fill: colours.pick, edge: colours.ink, sign: '' },
@@ -73,7 +83,7 @@ export function drawTrail(p, colours) {
       sign: `<path d="${CROSS}" fill="none" stroke="${colours['chuck-mark']}" stroke-width="10" stroke-linecap="round"/>`,
     },
   ];
-  const picks = Array.from({ length: n }, (_, i) => {
+  const picks = Array.from({ length: strokes }, (_, i) => {
     const { fill, edge, sign } = looks[p.steps[i]];
     const up = p.dirs[i];
     const count = countOf(p, i);

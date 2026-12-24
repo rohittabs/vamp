@@ -98,7 +98,9 @@
   .lots .page { grid-template-rows: auto minmax(44px, 1fr) auto auto auto auto; }
 }
 @media (max-width: 699px) and (max-height: 600px) {
-  .editing .go { padding-top: 5px; padding-bottom: 8px; }
+  .go { padding-top: 7px; padding-bottom: 8px; }
+  .hint { line-height: 1.25; }
+  .editing .go { padding-top: 5px; }
   .editing .strip { margin-top: 5px; }
   .app .count button { height: 42px; }
   .app .kit button { height: 44px; gap: 1px; font-size: 10px; }
@@ -333,7 +335,8 @@
 @media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 480px) {
   .editing { --tempo: 64px; }
   .editing .tempo .pill { display: none; }
-  .editing .page { grid-template-rows: auto minmax(20px, 1fr) auto auto auto; }
+  /* The first row is as high as the one with the name, which lies over it. */
+  .editing .page { grid-template-rows: minmax(55px, auto) minmax(8px, 1fr) auto auto auto; }
   .editing .strip { --in-line: var(--broad); --lines: var(--broad-lines); }
   .count small { display: none; }
   .app .count { padding: 2px; }
@@ -350,12 +353,17 @@
   .kit { padding: 2px; }
   .app .kit button { flex-direction: row; gap: 4px; height: 34px; }
   .kit svg { height: 17px; width: 22px; }
-  .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad)); }
+  /* The neck of the guitar can lie behind the name here, so the name stands on something. */
+  .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad)); padding-left: 4px; border-radius: 22px; background: rgba(var(--over-rgb), 0.93); }
+  .app .name-row input.title { border-bottom-color: transparent; }
+  .app .name-row .full { margin-right: 2px; }
+  .faders .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad) - 186px); }
   .beside { position: absolute; right: var(--pad); bottom: calc(100% + 5px); margin: 0; --soft: rgba(var(--over-rgb), 0.93); }
   .editing .slot { --y: calc(100% - 84px - var(--r) * 0.98); }
 }
 @media (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 830px) and (max-height: 480px) {
   .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad) - 300px); }
+  .editing:is(.two-rows, .faders) .song { display: none; }
 }
 
 /* ------------------------------------------------------------------ what only fits on a large page */
@@ -452,7 +460,10 @@
   .chord-book .show { gap: 4px; }
 }
 
-/* After you stop: a card on a wide page, and with two columns on a low one. */
+/* After you stop: a card on a large page, and with two columns on one that is wider than high. */
+@media (max-width: 359px) {
+  .after .big, .app .after .pill { padding: 0 14px; }
+}
 @media (max-width: 699px) and (max-height: 700px) and (max-aspect-ratio: 11 / 10) {
   .after .logo { display: none; }
 }
@@ -460,8 +471,8 @@
   .sheet.after { top: auto; border-radius: 30px; padding: 26px var(--edge) 28px; }
   .app .after .close { top: 26px; }
 }
-@media (min-aspect-ratio: 11 / 10) and (max-height: 760px) {
-  .sheet.after { left: var(--side); right: auto; top: auto; bottom: 8px; --side: clamp(8px, 100 * var(--cw) - 768px, var(--pad)); width: min(760px, 100 * var(--cw) - 16px); border-radius: 30px; padding: 20px var(--edge); display: grid; grid-template: "tale counts" 1fr "tale buttons" auto / minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px 22px; }
+@media (min-aspect-ratio: 11 / 10) {
+  .sheet.after { left: var(--side); right: auto; top: auto; bottom: 8px; --side: clamp(8px, 100 * var(--cw) - 768px, var(--pad)); width: min(760px, 100 * var(--cw) - 16px); border-radius: 30px; padding: 20px var(--edge); display: grid; grid-template: "tale counts" 1fr "tale buttons" auto / minmax(0, 1.25fr) minmax(max-content, 1fr); gap: 14px 22px; }
   .left-handed .sheet.after { left: auto; right: var(--side); }
   .after .logo { display: none; }
   .after .tale { grid-area: tale; }
@@ -473,6 +484,10 @@
   .after dd { font-size: min(23px, 5 * var(--ch)); }
   .after .row { grid-area: buttons; }
   .after .big, .app .after .pill { height: min(60px, 13 * var(--ch)); padding: 0 20px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 660px) {
+  .after .big { padding: 0 16px; font-size: 18px; }
+  .app .after .pill { padding: 0 14px; font-size: 16px; }
 }
 
 /* ------------------------------------------------------------------ a mouse, and with it most likely a keyboard */

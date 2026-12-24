@@ -36,6 +36,7 @@ export class App extends View {
     this.lesson = lesson;
     this.pictures = {}; // charts that are drawn already
     this.born = null; // the pattern as it was when somebody began to change it
+    this.praised = new Set(); // the patterns that somebody has played for a while, see after.js
     this.onKey = this.onKey.bind(this);
     this.open = Object.fromEntries(
       ['patterns', 'you', 'keys', 'about', 'chords', 'capo'].map((name) => [name, () => this.openSheet(name)]),

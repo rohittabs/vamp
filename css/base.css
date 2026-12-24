@@ -24,11 +24,14 @@ body { position: fixed; inset: 0; margin: 0; overflow: hidden; -webkit-user-sele
 /* The middle of the sound hole, and how big it is. --stage-w and --stage-h are one percent of the stage, see setPercents() in js/ui/places.js. */
 .slot, .slot-front { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); pointer-events: none; }
 
-.screen button, .screen input { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+.screen button, .screen input { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
 .screen button { cursor: pointer; touch-action: manipulation; }
 .screen input { -webkit-user-select: text; user-select: text; }
 .screen .big { height: 60px; padding: 0 30px; border-radius: 30px; background: var(--fg); color: var(--body); font-family: var(--display); font-weight: 400; font-size: 23px; white-space: nowrap; }
-.screen :is(button, input, a):focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; border-radius: 14px; }
+/* Where the keyboard is. The line follows the corners of the button, and a button that has none gets round ones for that moment. */
+.screen :is(button, input, a):focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+:where(.screen button, .screen input) { border-radius: 0; }
+:where(.screen button, .screen input, .screen a):focus-visible { border-radius: 14px; }
 
 /* The logo, see js/ui/shapes.js. The wedge in the pick has the colour of the pick in hand. */
 .shapes { position: absolute; }

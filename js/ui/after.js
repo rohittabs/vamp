@@ -1,7 +1,7 @@
-// After you stop: what your hand has done, in friendly numbers. Only after about a minute, and not while a pattern is being made.
+// After you stop: what your hand has done, in friendly numbers. Only after about a minute, once for a pattern, and not while one is being made.
 
 import { countOf } from '../core/pattern.js';
-import { beatsInTrail, drawTrail } from '../core/trail.js';
+import { drawTrail, partInTrail } from '../core/trail.js';
 
 // This long somebody has to play, in seconds.
 const LONG = 50;
@@ -36,12 +36,14 @@ export const afterPart = {
     tally.began = tally.began || performance.now();
   },
 
-  // Somebody pressed Stop.
+  // Somebody pressed Stop. Who practises stops often, so the same pattern does not come up twice.
   lookBack() {
     const { edit, sheet } = this.state;
     const { strokes, began } = this.tally;
+    const { name } = this.preset();
     const seconds = began ? (performance.now() - began) / 1000 : 0;
-    if (seconds >= LONG && !edit && !sheet) {
+    if (seconds >= LONG && !edit && !sheet && !this.praised.has(name)) {
+      this.praised.add(name);
       this.setState({ played: { strokes, minutes: Math.max(1, Math.round(seconds / 60)) } });
       this.openSheet('after');
     }
@@ -73,9 +75,7 @@ export const afterPart = {
   // The same picture for people who listen to the page.
   spokenTrail() {
     const { pattern: p } = this.state;
-    const beats = beatsInTrail(p);
-    const n = beats < p.beats ? p.first[beats] : p.steps.length;
-    const shown = p.steps.slice(0, n);
+    const shown = p.steps.slice(0, partInTrail(p).strokes);
     const counts = shown.map((_, i) => countOf(p, i).replace('+', 'plus')).join(' ');
     const kinds = [
       [1, 'strum'],
