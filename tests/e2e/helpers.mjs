@@ -1,9 +1,9 @@
 // What all browser tests share: a server, a browser, and pages whose clock the test turns by hand.
 //
 // The hand follows the clock of the page, and the strings follow the clock of the sound card. In a test both of them are ours: run(60)
-// plays for a minute in a moment, and every time the same happens. listen() writes down what would be heard.
+// plays for a minute in a moment, and every time the same happens. listen() writes down what would be heard, and what is seen.
 
-import { launch } from '../../tools/browser.mjs';
+import { launch, NAME } from '../../tools/browser.mjs';
 import { startServer } from '../../tools/serve.mjs';
 
 /* ---------- what is different in the page of a test ---------- */
@@ -55,14 +55,13 @@ function prepare({ flat, stored }) {
     return window.run(0.02, true);
   };
 
-  // A sound card that writes down everything: heard are strings, chucks and knocks are only times. It counts from now on.
+  // A sound card that writes down everything. heard: the strings. chucks and knocks: only times. seen: the strings that the pick lets
+  // go of in the picture, and stops: when the hand lands on all of them there. It counts from now on.
   window.listen = () => {
-    const { sound } = window.vamp.engine;
+    const { sound, stage } = window.vamp.engine;
     const began = now;
     const time = () => (now - began) / 1000;
-    const heard = [];
-    const chucks = [];
-    const knocks = [];
+    const notes = { heard: [], chucks: [], knocks: [], seen: [], stops: [] };
     Object.assign(sound, {
       ctx: {
         get currentTime() {
@@ -76,32 +75,93 @@ function prepare({ flat, stored }) {
         sound.song = song;
       },
       play: (string, at = time(), power, way, note, how = {}) =>
-        heard.push({ string, at, power, up: way > 0, note, palm: how.palm || 0, soft: how.soft || 0 }),
-      chuck: (at) => chucks.push(at),
-      knock: (at) => knocks.push(at),
+        notes.heard.push({ string, at, power, up: way > 0, note, palm: how.palm || 0, soft: how.soft || 0 }),
+      chuck: (at) => notes.chucks.push(at),
+      knock: (at) => notes.knocks.push(at),
     });
     ['damp', 'hush', 'whoosh', 'rattle'].forEach((name) => {
       sound[name] = () => {};
     });
-    Object.assign(window, { heard, chucks, knocks });
+    const { onPluck, mute } = stage;
+    stage.onPluck = (string, power, way, rings) => {
+      if (rings) {
+        notes.seen.push({ string, at: time(), up: way < 0 });
+      }
+      onPluck.call(stage, string, power, way, rings);
+    };
+    stage.mute = (x) => {
+      notes.stops.push(time());
+      mute.call(stage, x);
+    };
+    Object.assign(window, notes, { time });
+  };
+}
+
+/* ---------- a hand ---------- */
+
+// A finger on a touch screen, or the mouse where there is none. (Playwright's own finger can only tap, and only in Chromium can we move one.)
+async function fingerOn(page, touch) {
+  if (!touch || NAME !== 'chromium') {
+    return {
+      press: (x, y) => page.mouse.move(x, y).then(() => page.mouse.down()),
+      move: (x, y) => page.mouse.move(x, y),
+      lift: () => page.mouse.up(),
+    };
+  }
+  const devtools = await page.context().newCDPSession(page);
+  const send = (type, ...touchPoints) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    press: (x, y) => send('touchStart', { x, y }),
+    move: (x, y) => send('touchMove', { x, y }),
+    lift: () => send('touchEnd'),
+  };
+}
+
+// Takes the hand in the picture. Places are measured from the middle of the strings: -0.9 is before the thick one and 0.9 is past the thin
+// one, so hand.go(-0.9, 0.9) is a strum down. With your own eyes the thin string is higher up on the screen, and from the front it is lower.
+async function handOn(page, touch) {
+  const finger = await fingerOn(page, touch);
+  const placeOf = (y) =>
+    page.evaluate((to) => {
+      const { stage } = window.vamp.engine;
+      const { cx, cy, R } = stage.viewTo ? stage.to1 : stage.to0;
+      return [cx, cy + (stage.viewTo ? R : -R) * to];
+    }, y);
+  return {
+    take: async (y) => finger.press(...(await placeOf(y))),
+    go: async (from, to, seconds = 0.4) => {
+      const [x, y0] = await placeOf(from);
+      const [, y1] = await placeOf(to);
+      for (let i = 0; i <= 12; i++) {
+        await finger.move(x, y0 + ((y1 - y0) * i) / 12);
+        await page.run(seconds / 12);
+      }
+      await page.run(0.25);
+    },
+    letGo: () => finger.lift(),
+    tap: async (y) => {
+      await finger.press(...(await placeOf(y)));
+      await finger.lift();
+    },
   };
 }
 
 /* ---------- a page ---------- */
 
 // settings: how the app was left the last time. With null it is the very first visit. stored: more that the browser remembers.
-// touch: a finger instead of a mouse. calm: somebody has asked for less movement. real: the clock and the sound card of the computer.
+// edges: what the notch and the line at the bottom of a phone take away, only in Chromium. touch: a finger instead of a mouse. calm: somebody has asked for less movement. real: the clock and the sound card of the computer.
 async function open(browser, address, options) {
   const { path = '', width = 390, height = 844, touch = width < 700 || height < 480, scale = 1 } = options;
-  const { settings = {}, stored = {}, calm = false, flat = false, real = false, offline = false } = options;
+  const { settings = {}, stored = {}, edges, calm = false, flat = false, real = false, offline = false } = options;
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: scale,
     hasTouch: touch,
-    isMobile: touch,
+    ...(NAME !== 'firefox' && { isMobile: touch }),
     reducedMotion: calm ? 'reduce' : 'no-preference',
     serviceWorkers: offline ? 'allow' : 'block',
   });
+  context.setDefaultTimeout(8000);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.stack || String(e)));
@@ -124,6 +184,23 @@ async function open(browser, address, options) {
     await until(page, () => window.vamp && window.vamp.screen);
     await page.evaluate(() => document.fonts.ready);
   };
+  // So many seconds go by. And a press on the button with this name.
+  page.run = (seconds) => page.evaluate((s) => window.run(s), seconds);
+  page.press = (name) => page.getByRole('button', { name, exact: true }).first().click();
+  // Presses these keys, one after the other.
+  page.type = async (...keys) => {
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      await page.run(0.1);
+    }
+  };
+  // Something of the state of the app, by its name.
+  page.state = (name) => page.evaluate((n) => window.vamp.screen.state[n], name);
+  page.hand = await handOn(page, touch);
+  if (edges && NAME === 'chromium') {
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: edges });
+  }
   await page.start();
   return page;
 }

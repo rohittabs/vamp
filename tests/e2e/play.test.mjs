@@ -1,0 +1,429 @@
+// Playing: what is heard is what is written, the picture and the sound are together, and stop means stop.
+
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { PRESETS } from '../../js/core/presets.js';
+import { each, setup, until } from './helpers.mjs';
+
+let vamp;
+
+before(async () => {
+  vamp = await setup();
+});
+
+after(() => vamp.close());
+
+const modeOf = (page) => page.evaluate(() => window.vamp.engine.player.mode);
+
+// Presses Play, lets it play some bars, and compares all of it with what is written. Gives back what is wrong.
+async function playBars(bars) {
+  const { engine, screen } = window.vamp;
+  const { player, stage } = engine;
+  const { beatAtStroke } = await import('/js/core/pattern.js');
+  window.listen();
+  screen.playStop();
+  const p = player.p;
+  const beat = 60 / player.bpm;
+  const lead = player.lead() * p.beats;
+  await window.run((lead + (bars + 0.5) * p.beats) * beat);
+  const start = player.anchor.t - player.anchor.g * beat;
+  const wrong = [];
+  const timeOf = (k) => start + beatAtStroke(p, k, p.swing) * beat;
+  // What belongs to a stroke: everything from half of the way before it to half of the way after it.
+  const during = (list, k) => {
+    const [from, to] = [timeOf(k - 0.5), timeOf(k + 0.5)];
+    return list.filter((x) => {
+      const at = x.at ?? x;
+      return at > from && at <= to;
+    });
+  };
+
+  for (let k = 0; k < bars * p.steps.length; k++) {
+    const i = k % p.steps.length;
+    const chord = stage.song[Math.floor(k / p.steps.length) % stage.song.length];
+    const up = !!p.dirs[i];
+    const say = (what) => wrong.push(`stroke ${k + 1}: ${what}`);
+    const strings = during(window.heard, k);
+    const chucks = during(window.chucks, k);
+    if (p.steps[i] === 1) {
+      // Up, only the last strings, but a brush goes over all of them.
+      const some = up && !/b/.test(p.marks[i]);
+      const ring = (some ? stage.inst.up : chord.map((_, j) => j)).filter((j) => chord[j] !== null);
+      const got = strings.map((x) => x.string).sort((a, b) => a - b);
+      if (String(got) !== String(ring.sort((a, b) => a - b))) {
+        say(`heard the strings ${got} and not ${ring}`);
+      }
+      if (strings.some((x) => x.up !== up || x.note !== chord[x.string])) {
+        say('another chord, or the wrong way');
+      }
+    } else if (strings.length) {
+      say('heard a string where there is none');
+    }
+    if (chucks.length !== (p.steps[i] === 2 ? 1 : 0)) {
+      say(`${chucks.length} chucks`);
+    }
+  }
+  // Every string sounds at the moment when the pick lets go of it. A slow strum sounds a little tighter than it looks.
+  const left = [...window.seen];
+  const end = window.time() - 0.2;
+  let far = 0;
+  window.heard.forEach((x) => {
+    const same = left.filter((y) => y.string === x.string && y.up === x.up);
+    const j = left.indexOf(same.sort((a, b) => Math.abs(a.at - x.at) - Math.abs(b.at - x.at))[0]);
+    if (x.at < end) {
+      far = Math.max(far, j < 0 ? 9 : Math.abs(left[j].at - x.at));
+    }
+    left.splice(j, 1);
+  });
+  if (far > Math.max(0.04, beat * 0.035)) {
+    wrong.push(`the picture is ${Math.round(far * 1000)} ms away from the sound`);
+  }
+  if (left.some((x) => x.at < end)) {
+    wrong.push('a string moves in the picture and is not heard');
+  }
+  // The metronome: once for every beat, also while it counts in.
+  const knocks = (lead + bars * p.beats) * beat;
+  if (window.knocks.filter((t) => t < start + bars * p.beats * beat - 0.05).length !== Math.round(knocks / beat)) {
+    wrong.push(`${window.knocks.length} knocks`);
+  }
+  return wrong;
+}
+
+describe('what is heard is what is written, and what you see', () => {
+  for (const inst of ['guitar', 'ukulele']) {
+    it(`all ${PRESETS.length} patterns on a ${inst}`, async () => {
+      const wrong = [];
+      await each(PRESETS, async ({ id, name }) => {
+        const page = await vamp.open({ width: 1280, height: 800, settings: { inst, id } });
+        const found = await page.evaluate(playBars, 5);
+        wrong.push(...found.map((what) => `${name}, ${what}`), ...page.errors);
+        await page.context().close();
+      });
+      assert.deepEqual(wrong, []);
+    });
+  }
+
+  it('slowly and fast, with swing, with a capo, and with everything a stroke can have', async () => {
+    const marks = ['>', 'm:80', '30', '', '>m', 'b:20', '', 'm'];
+    const page = await vamp.open({ width: 1280, height: 800 });
+    for (const [bpm, inst, pers, swing, capo] of [
+      [30, 'guitar', [2, 4, 3, 2], true, 0],
+      [240, 'guitar', [2, 2, 2, 2], false, 5],
+      [240, 'ukulele', [2, 3], false, 0],
+      [180, 'ukulele', [2, 2, 2], true, 7],
+      [120, 'guitar', [6, 2, 6, 2], false, 9],
+      [90, 'guitar', [8, 8, 4, 2, 2, 3], false, 2],
+    ]) {
+      const steps = Array.from({ length: pers.reduce((a, b) => a + b) }, (_, i) => [1, 1, 2, 1, 0, 1, 1][i % 7]);
+      const pattern = { pers, swing, steps, marks };
+      await page.evaluate((s) => localStorage.setItem('vamp.settings', JSON.stringify({ ...s, chords: 'G D Em' })), {
+        bpm,
+        inst,
+        capo,
+        pattern,
+      });
+      await page.start();
+      assert.deepEqual(await page.evaluate(playBars, 4), [], `${pers} at ${bpm} on a ${inst}`);
+    }
+    assert.deepEqual(page.errors, []);
+  });
+});
+
+describe('play and stop', () => {
+  it('with the button and with the space bar', async () => {
+    const page = await vamp.open({ width: 1280, height: 800 });
+    await page.evaluate(() => window.listen());
+    const hint = page.locator('.play-hint');
+    assert.equal((await hint.textContent()).replace(/\s+/g, ' '), 'Press it or the space bar to play and stop');
+    assert.ok(await hint.isVisible());
+    await page.press('Play');
+    assert.equal(await modeOf(page), 'play');
+    await page.press('Stop');
+    assert.equal(await modeOf(page), 'rest');
+    await page.keyboard.press('Space');
+    assert.equal(await modeOf(page), 'play', 'the space bar plays');
+    await page.keyboard.press('Space');
+    assert.equal(await modeOf(page), 'rest', 'and stops');
+  });
+
+  it('one bar for the hand alone, then the strings come in', async () => {
+    const page = await vamp.open({ settings: { bpm: 60 } });
+    await page.evaluate(() => window.listen());
+    const hint = page.locator('.hint').first();
+    const about = await hint.textContent();
+    await page.press('Play');
+    const e = [];
+    for (let i = 0; i < 4; i++) {
+      await page.run(i ? 1 : 0.6);
+      assert.equal(await hint.textContent(), 'Hand first. The strings come in on 1.');
+      e.push(await page.evaluate(() => window.vamp.engine.stage.e));
+    }
+    assert.ok(
+      e.every((x, i) => !i || x > e[i - 1] + 1),
+      `the hand moves: ${e}`,
+    );
+    assert.equal(await page.evaluate(() => window.heard.length), 0, 'no string sounds yet');
+    assert.equal(await page.evaluate(() => window.knocks.length), 4, 'one, two, three, four');
+    await page.run(1);
+    assert.ok(await page.evaluate(() => window.heard.length > 3), 'and then they do');
+    assert.equal(await hint.textContent(), about);
+  });
+
+  it('stop means stop: the hand stands still where it is, and nothing sounds', async () => {
+    for (const flat of [false, true]) {
+      const page = await vamp.open({ settings: { id: 'chuck', bpm: 80 }, flat });
+      const wrong = await page.evaluate(async () => {
+        const { stage } = window.vamp.engine;
+        const { screen } = window.vamp;
+        const pose = () => {
+          const { R, at, arm, lift } = stage.now;
+          return JSON.stringify([R, at, arm, lift, stage.chuck, stage.tap, stage.mode]);
+        };
+        const found = [];
+        window.listen();
+        // At ten different places in the bar.
+        for (let i = 0; i < 10; i++) {
+          screen.playStop();
+          await window.run(3.3 + i * 0.37);
+          const { at } = stage.now;
+          const was = [...at];
+          screen.playStop();
+          await window.run(1 / 60);
+          const stopped = pose();
+          const count = window.heard.length;
+          if (Math.hypot(...stage.now.at.map((x, j) => x - was[j])) > 0.001) {
+            found.push(`stop ${i + 1}: the hand jumps`);
+          }
+          for (let j = 0; j < 20; j++) {
+            await window.run(0.1);
+            if (pose() !== stopped) {
+              found.push(`stop ${i + 1}: the hand moves on`);
+              break;
+            }
+          }
+          if (stage.busy()) {
+            found.push(`stop ${i + 1}: it goes on drawing`);
+          }
+          if (window.heard.length !== count) {
+            found.push(`stop ${i + 1}: something sounds`);
+          }
+        }
+        return found;
+      });
+      assert.deepEqual([...wrong, ...page.errors], [], flat ? 'without 3D' : 'in 3D');
+      await page.context().close();
+    }
+  });
+});
+
+describe('the song goes along', () => {
+  it('a chord lasts one bar, however many beats there are, also in the twelve bar blues', async () => {
+    const chords = 'A7 D7 A7 A7 D7 D7 A7 A7 E7 D7 A7 E7';
+    for (const beats of [2, 3, 4, 5, 6]) {
+      const settings = { chords, bpm: 240, pattern: { pers: Array(beats).fill(2), steps: Array(beats * 2).fill(1) } };
+      const page = await vamp.open({ settings });
+      assert.deepEqual(await page.evaluate(playBars, 13), [], `${beats} beats`);
+      // The chord that is lit is the one you hear.
+      const lit = await page.evaluate(() => {
+        const { state } = window.vamp.screen;
+        const chord = document.querySelector('.chord[aria-current=true] .chord-name');
+        return [chord && chord.textContent, state.bar % 12];
+      });
+      assert.equal(lit[0], chords.split(' ')[lit[1]]);
+      await page.context().close();
+    }
+  });
+
+  it('three beats have three dots under a chord', async () => {
+    const page = await vamp.open({ settings: { pattern: { pers: [2, 2, 2], steps: [1, 0, 1, 0, 1, 0] } } });
+    assert.equal(await page.locator('.chord').first().locator('.dots i').count(), 3);
+  });
+});
+
+describe('how fast', () => {
+  it('the tempo can be typed, also while it plays', async () => {
+    const page = await vamp.open({ width: 1280, height: 800 });
+    const field = page.getByRole('textbox', { name: /^Beats a minute/ });
+    const bpm = () => page.evaluate(() => [window.vamp.screen.state.bpm, window.vamp.engine.player.bpm]);
+    await page.evaluate(() => window.listen());
+    await field.click();
+    await page.keyboard.type('93');
+    assert.deepEqual(await bpm(), [93, 93]);
+    for (const [typed, want] of [
+      ['12', 30],
+      ['999', 240],
+      ['abc', 240],
+      ['', 240],
+      ['7x7', 77],
+    ]) {
+      await field.fill(typed);
+      await field.blur();
+      assert.deepEqual([await field.inputValue(), ...(await bpm())], [String(want), want, want], `"${typed}"`);
+    }
+    await page.press('Faster');
+    await page.press('Faster');
+    await page.press('Slower');
+    assert.deepEqual(await bpm(), [82, 82]);
+    // The knocks of the metronome come as fast as it says, before and after a change.
+    const gaps = () =>
+      page.evaluate(() => {
+        const last = window.knocks.slice(-4);
+        return last.slice(1).map((t, i) => Math.round((60 / (t - last[i])) * 10) / 10);
+      });
+    await page.press('Play');
+    await page.run(6);
+    assert.deepEqual(await gaps(), [82, 82, 82]);
+    await field.fill('150');
+    await page.run(4);
+    assert.deepEqual(await gaps(), [150, 150, 150]);
+    assert.equal(await modeOf(page), 'play');
+  });
+
+  it('the metronome can be turned off, and nothing else is quiet then', async () => {
+    const page = await vamp.open();
+    await page.evaluate(() => window.listen());
+    const button = page.getByRole('button', { name: 'Metronome', exact: true });
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    await page.press('Play');
+    await page.run(8);
+    assert.deepEqual(await page.evaluate(() => [window.knocks.length, window.heard.length > 20]), [0, true]);
+    await button.click();
+    await page.run(3);
+    assert.ok(await page.evaluate(() => window.knocks.length > 2));
+    // It is off the next time as well.
+    await button.click();
+    await page.start();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+  });
+});
+
+describe('the hand', () => {
+  // Three seconds of a pattern. Gives back how far the heel of the hand moves along the strings and across them.
+  const heelOf = (page, pattern) =>
+    page.evaluate(async (o) => {
+      const { engine, screen } = window.vamp;
+      const { getHand } = await import('/js/stage/hand.js');
+      const { makePattern } = await import('/js/core/pattern.js');
+      const { rotate } = await import('/js/stage/math.js');
+      const { stage } = engine;
+      const heel = getHand().heel[stage.bareTo ? 'bare' : 'pick'];
+      screen.change(makePattern(o));
+      screen.playStop();
+      await window.run(9);
+      const places = [];
+      for (let i = 0; i < 180; i++) {
+        await window.run(1 / 60);
+        const { R, at } = stage.now;
+        places.push(rotate(R, heel).map((x, j) => x + at[j]));
+      }
+      screen.playStop();
+      const range = (j) => Math.max(...places.map((x) => x[j])) - Math.min(...places.map((x) => x[j]));
+      return [range(0), range(1)];
+    }, pattern);
+
+  it('palm mutes stay in one place: the hand never moves left and right', async () => {
+    for (const settings of [
+      {},
+      { bare: true },
+      { inst: 'ukulele' },
+      { inst: 'ukulele', bare: true },
+      { front: true },
+    ]) {
+      const page = await vamp.open({ settings });
+      await page.evaluate(() => window.listen());
+      const all = await heelOf(page, { pers: [2, 2, 2, 2], steps: Array(8).fill(1), marks: Array(8).fill('m') });
+      const about = JSON.stringify(settings);
+      assert.ok(all[0] < 0.03 && all[1] < 0.03, `${about}: the heel moves ${all}`);
+      const some = await heelOf(page, {
+        pers: [2, 2, 2, 2],
+        steps: [1, 1, 0, 1, 2, 1, 0, 1],
+        marks: ['m', '', '', '>m:80'],
+      });
+      assert.ok(some[0] < 0.03, `${about}: with other strokes in between it moves ${some[0]} along the strings`);
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
+  it('it strums when you drag it, and lets go of the pick when you let go in the middle', async () => {
+    for (const front of [false, true]) {
+      const page = await vamp.open({ settings: { front } });
+      await page.evaluate(() => window.listen());
+      await page.run(1);
+      const strums = () =>
+        page.evaluate(() => {
+          const notes = window.heard.splice(0);
+          return notes.filter((note, i) => !i || notes[i - 1].up !== note.up).map((note) => (note.up ? 'up' : 'down'));
+        });
+      await page.hand.take(-0.9);
+      await page.hand.go(-0.9, 0.9);
+      assert.deepEqual(await strums(), ['down']);
+      await page.hand.go(0.9, -0.9);
+      assert.deepEqual(await strums(), ['up']);
+      await page.hand.go(-0.9, 0);
+      await page.hand.letGo();
+      await page.run(1.2);
+      assert.match(await page.locator('.hint').first().textContent(), /^It fell in/);
+      await page.hand.tap(0);
+      await page.run(1.5);
+      await page.evaluate(() => window.heard.splice(0));
+      await page.press('Play');
+      await page.run(8);
+      assert.ok(await page.evaluate(() => window.heard.length > 10), 'and you get it back');
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
+  it('with less movement, and on a device without 3D, everything still plays', async () => {
+    for (const options of [
+      { calm: true },
+      { flat: true },
+      { flat: true, settings: { front: true, inst: 'ukulele' } },
+    ]) {
+      const page = await vamp.open(options);
+      assert.deepEqual(await page.evaluate(playBars, 3), [], JSON.stringify(options));
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
+  it('when the sound card sleeps, the hand plays on without it and says so', async () => {
+    const page = await vamp.open();
+    await page.evaluate(() => {
+      window.listen();
+      const { ctx } = window.vamp.engine.sound;
+      window.awakeSince = Infinity;
+      Object.defineProperty(ctx, 'currentTime', { get: () => Math.max(0, window.time() - window.awakeSince) });
+    });
+    await page.press('Play');
+    await page.run(3);
+    assert.equal(await page.evaluate(() => window.vamp.engine.player.deaf), true);
+    const e = await page.evaluate(() => window.vamp.engine.stage.e);
+    await page.run(1);
+    assert.ok((await page.evaluate(() => window.vamp.engine.stage.e)) > e, 'the hand moves');
+    await page.evaluate(() => {
+      window.awakeSince = window.time();
+    });
+    await page.run(6);
+    assert.deepEqual(await page.evaluate(() => [window.vamp.engine.player.deaf, window.heard.length > 5]), [
+      false,
+      true,
+    ]);
+    assert.deepEqual(page.errors, []);
+  });
+});
+
+it('a page that was put away in the middle of a bar stops', async () => {
+  const page = await vamp.open();
+  await page.evaluate(() => window.listen());
+  await page.press('Play');
+  await page.run(4);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await until(page, () => window.vamp.engine.player.mode === 'rest');
+});
