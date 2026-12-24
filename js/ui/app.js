@@ -281,7 +281,7 @@ export class App extends View {
     const bpm = +digits;
     this.setState({ digits });
     if (bpm >= SLOWEST && bpm <= FASTEST) {
-      this.setState({ bpm });
+      this.setState({ bpm }, () => this.keep());
       this.engine.tempo(bpm);
     }
   }

@@ -56,6 +56,22 @@ function unphase(p, same) {
   return p / (same ? 2 : 1) / PI;
 }
 
+// A few strings lie to one side, so the hand would come to them too early or too late. Around the count it waits or hurries as much as that,
+// and then it is the middle of those strings that falls on the count. at: from half a stroke before the count to half a stroke after it.
+function hurry(at, lean) {
+  return at + lean * (1 - smooth(0, 0.5, Math.abs(at)));
+}
+
+function unhurry(to, lean) {
+  let from = -0.5;
+  let step = 0.5;
+  for (let i = 0; lean && i < 16; i++) {
+    from += hurry(from + step, lean) < to ? step : 0;
+    step /= 2;
+  }
+  return lean ? from : to;
+}
+
 // The path of a chuck, from one end (-1) to the other (1): down onto the strings on the count, a moment's rest there, and on.
 function slap(t) {
   return t < 0
@@ -189,6 +205,8 @@ export const motion = {
   // Everything about the hand at place e in the pattern: x (+ to the bridge), y (+ to the floor), v (speed), and from 0 to 1: lift, ghost, chuck, palm, press and thumb (1 on the way up).
   at(e) {
     const A = this.A;
+    const count = Math.round(e);
+    e = count + hurry(e - count, this.lean(count));
     const k = Math.floor(e);
     const u = e - k;
     const a = this.stroke(k);
@@ -236,7 +254,7 @@ export const motion = {
     };
   },
 
-  // When each string sounds in stroke k, in strokes from the count. Only a few strings: then those fall on the count.
+  // When each string sounds in stroke k, in strokes from the count.
   crossings(k) {
     const q = this.stroke(k);
     if (q.times) {
@@ -246,15 +264,19 @@ export const motion = {
     const strings = this.inst.strings;
     const before = this.up(k - 1) === q.up;
     const after = this.up(k + 1) === q.up;
-    let mean = 0;
     const list = q.hits.map((i) => {
       const y = strings[i].y * (q.up ? -1 : 1) + strings[i].rel * 0.8;
       const p = Math.asin(clamp(unsquash(clamp(y / A, -0.99, 0.99), q.snap), -1, 1));
-      const at = q.tight * (p >= 0 ? unphase(p, after) : unphase((before ? 2 * PI : PI) + p, before) - 1);
-      mean += at / q.hits.length;
-      return at;
+      return p >= 0 ? unphase(p, after) : unphase((before ? 2 * PI : PI) + p, before) - 1;
     });
-    return (q.times = list.map((at, n) => ({ string: q.hits[n], at: q.part ? at - mean : at, n })));
+    q.lean = q.part && list.length ? list.reduce((a, b) => a + b) / list.length : 0;
+    return (q.times = list.map((at, n) => ({ string: q.hits[n], at: q.tight * unhurry(at, q.lean), n })));
+  },
+
+  // How long after the count the swing brings the hand to the middle of the strings of stroke k, in strokes. Less than nothing: before the count.
+  lean(k) {
+    this.crossings(k);
+    return this.stroke(k).lean;
   },
 
   // Slipping out of the fingers and into the guitar, along your line of sight, so that it goes down in the middle of the hole.
