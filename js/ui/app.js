@@ -27,6 +27,9 @@ import { View } from './view.js';
 // From here on there is room for a window next to the guitar.
 const WIDE = 700;
 
+// In pixels. When there is too little room for all picks they become smaller, but not smaller than that.
+const SMALLEST = 20;
+
 export class App extends View {
   // state: see recall() in state.js. lesson: opens the first minute again.
   constructor(template, engine, state, lesson) {
@@ -84,23 +87,26 @@ export class App extends View {
 
   // Where the guitar goes. The style sheet keeps a place for the hole, one for each view, and the words and the picks stand around it.
   place() {
-    const { root, stage, slot, slotFront, top, tools, song, strip } = this.refs;
+    const { root, page, stage, slot, slotFront, top, tools, song, strip } = this.refs;
     const { inst, left, edit } = this.state;
+    setPercents(root);
+    this.squeeze();
     setPercents(root, stage);
     this.measure();
-    const page = this.engine.canvas.getBoundingClientRect();
-    const box = boxesIn(page);
+    // Where things are when nobody has scrolled: the guitar stays where it is.
+    const { left: x, top: y, width: w, height: h } = this.engine.canvas.getBoundingClientRect();
+    const box = boxesIn({ left: x, top: y - page.scrollTop });
     const shown = tools.offsetHeight > 0;
     const low = box(strip).t;
     // What the hand must not disappear behind: on a wide page the chords stand to the side, so only the first row counts.
     const aside = shown && getComputedStyle(song).position === 'absolute';
     const words = [...root.querySelectorAll('.side .row > *, .extra > *')]
       .map(box)
-      .filter((b) => b.r > b.l && b.t > page.height * 0.25);
+      .filter((b) => b.r > b.l && b.t > h * 0.25);
     const front = middleOf(box(slotFront));
     return {
-      w: page.width,
-      h: page.height,
+      w,
+      h,
       ...middleOf(box(slot)),
       roof: box(top).b,
       front: placeInFront({
@@ -116,10 +122,22 @@ export class App extends View {
           r: Math.max(0, ...words.map((b) => b.r)),
         },
         small: words.length && !edit ? box(root.querySelector('.second .hint')) : null,
-        wide: page.width,
+        wide: w,
         way: left ? -1 : 1,
       }),
     };
+  }
+
+  // When a full pattern makes the page too high, the picks become smaller. What is still too much then can be scrolled.
+  squeeze() {
+    const { root, page, strip } = this.refs;
+    root.style.setProperty('--squeeze', 1);
+    const over = page.scrollHeight - page.clientHeight;
+    if (over > 0) {
+      const lines = getComputedStyle(strip).getPropertyValue('--lines');
+      const pick = parseFloat(getComputedStyle(strip.querySelector('.pick, .track')).height);
+      root.style.setProperty('--squeeze', Math.min(1, Math.max(SMALLEST / pick, 1 - over / (lines * pick))));
+    }
   }
 
   // How many beats stand in a line, and whether there is room for whole words above a pick.

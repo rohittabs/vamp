@@ -54,9 +54,9 @@
 }
 /* Short phones: smaller picks, and the guitar gives up some of its room. */
 @media (max-width: 699px) and (max-height: 700px) and (max-aspect-ratio: 11 / 10) {
-  .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(3 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .strip { --pick-room: calc(3 * var(--ch) + 5 * var(--ch) / var(--lines)); }
   .marked .page { grid-template-rows: auto minmax(58px, 1fr) auto auto auto auto; }
-  .marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.8 * var(--ch) + 4.6 * var(--ch) / var(--lines))); margin-top: 6px; }
+  .marked .strip { --pick-room: calc(2.8 * var(--ch) + 4.6 * var(--ch) / var(--lines)); margin-top: 6px; }
   .tall .page { grid-template-rows: auto minmax(58px, 1fr) auto auto auto auto; }
   .faders :is(.song, .extra) { display: none; }
 }
@@ -65,14 +65,17 @@
 @media (min-width: 700px) and (max-aspect-ratio: 11 / 10) {
   .editing .page { grid-template-rows: auto minmax(80px, 1fr) auto auto auto auto; }
   .lots .page { grid-template-rows: auto minmax(60px, 1fr) auto auto auto auto; }
-  .lots .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.5 * var(--ch) + 4.6 * var(--ch) / var(--lines))); }
+  .lots .strip { --pick-room: calc(2.5 * var(--ch) + 4.6 * var(--ch) / var(--lines)); }
   .lots .tip .hint { display: none; }
   .lots .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; }
+}
+@media (min-width: 700px) and (max-height: 1010px) and (max-aspect-ratio: 11 / 10) {
+  .editing .page { grid-template-rows: auto minmax(48px, 1fr) auto auto auto auto; }
 }
 /* With labels above the picks, on all but the tallest tablets. */
 @media (min-width: 700px) and (max-height: 1100px) and (max-aspect-ratio: 11 / 10) {
   :is(.tags, .faders) .page { grid-template-rows: auto minmax(48px, 1fr) auto auto auto auto; }
-  :is(.tags, .faders) .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.5 * var(--ch) + 4.4 * var(--ch) / var(--lines))); margin-top: 8px; }
+  :is(.tags, .faders) .strip { --pick-room: calc(2.5 * var(--ch) + 4.4 * var(--ch) / var(--lines)); margin-top: 8px; }
   .heaps .tip .hint { display: none; }
   .heaps .tip { position: absolute; right: var(--pad); bottom: calc(100% + 6px); min-height: 0; }
   :is(.heaps, .lots) .tip { --soft: rgba(var(--over-rgb), 0.93); }
@@ -88,7 +91,8 @@
   .editing .go { padding-top: 6px; padding-bottom: 10px; }
   .editing .strip { margin-top: 6px; }
   .editing .make { gap: 6px; }
-  .app .count button { height: 44px; }
+  .app .count button { height: 44px; font-size: min(16px, 4.05 * var(--cw)); }
+  .count small { font-size: 10.5px; line-height: 1; letter-spacing: -0.01em; }
   .app .kit button { height: 46px; }
   .editing .recount { height: calc(var(--count-size) * 1.18 + 11px); }
   .recount .kind, .tip .hint { display: none; }
@@ -102,12 +106,16 @@
   .hint { line-height: 1.25; }
   .editing .go { padding-top: 5px; }
   .editing .strip { margin-top: 5px; }
-  .app .count button { height: 42px; }
   .app .kit button { height: 44px; gap: 1px; font-size: 10px; }
   .kit svg { height: 19px; }
   .editing .song { display: none; }
   .editing .page { grid-template-rows: auto minmax(80px, 1fr) auto auto auto auto; }
   .lots .page { grid-template-rows: auto minmax(30px, 1fr) auto auto auto auto; }
+}
+/* The lowest of all: old, small phones below the bars of their browser. */
+@media (max-width: 699px) and (max-height: 539px) and (max-aspect-ratio: 11 / 10) {
+  .page { grid-template-rows: auto minmax(56px, 1fr) auto auto auto auto; }
+  .second .hint { display: none; }
 }
 
 /* ------------------------------------------------------------------ low windows of any width */
@@ -181,7 +189,7 @@
   .second .hint { flex: 0 1 auto; min-height: 0; }
   .app .title { font-size: calc(min(10.4 * var(--ch), 6.2 * var(--cw)) * var(--fit, 1)); white-space: nowrap; }
   .hint { font-size: max(15px, min(2.7 * var(--ch), 1.7 * var(--cw))); }
-  .strip { --in-line: var(--broad); --lines: var(--broad-lines); --strip: min(calc(100 * var(--cw) - 2 * var(--pad) - var(--play) - var(--tempo) - 2 * var(--gap)), calc(var(--in-line) * var(--fine) * 6.4 * var(--cw))); --pick-size: min(calc(var(--cell) * 1.3), calc(3.4 * var(--ch) + 6.6 * var(--ch) / var(--lines))); margin: min(2.4 * var(--ch), 26px) 0 max(16px, min(3.4 * var(--ch), 36px)) var(--gap); width: calc(var(--strip) + var(--between)); align-self: center; }
+  .strip { --in-line: var(--broad); --lines: var(--broad-lines); --strip: min(calc(100 * var(--cw) - 2 * var(--pad) - var(--play) - var(--tempo) - 2 * var(--gap)), calc(var(--in-line) * var(--fine) * 6.4 * var(--cw))); --pick-room: calc(3.4 * var(--ch) + 6.6 * var(--ch) / var(--lines)); margin: min(2.4 * var(--ch), 26px) 0 max(16px, min(3.4 * var(--ch), 36px)) var(--gap); width: calc(var(--strip) + var(--between)); align-self: center; }
   .go { display: contents; }
   .app .play { grid-area: play; margin: min(2.4 * var(--ch), 26px) 0 max(16px, min(3.4 * var(--ch), 36px)) var(--pad); align-self: center; }
   .tempo { grid-area: tempo; position: relative; margin: min(2.4 * var(--ch), 26px) var(--pad) max(16px, min(3.4 * var(--ch), 36px)) 0; align-self: center; justify-content: flex-end; }
@@ -273,7 +281,7 @@
   .side { max-width: calc(70 * var(--cw)); }
   .app .title { font-size: calc(min(8.6 * var(--ch), 5 * var(--cw)) * var(--fit, 1)); }
   .tempo { gap: 8px; }
-  .strip { --in-line: var(--low); --lines: var(--low-lines); --pick-size: min(calc(var(--cell) * 1.3), calc(6.4 * var(--ch) + 5.4 * var(--ch) / var(--lines))); margin-top: 6px; margin-bottom: 10px; row-gap: 2px; }
+  .strip { --in-line: var(--low); --lines: var(--low-lines); --pick-room: calc(6.4 * var(--ch) + 5.4 * var(--ch) / var(--lines)); margin-top: 6px; margin-bottom: 10px; row-gap: 2px; }
   .app .play, .tempo { margin-top: 6px; margin-bottom: 10px; }
   .song { gap: 8px; }
   .chords { padding: 3px; border-radius: 24px; }
@@ -292,9 +300,10 @@
   .app .pill { height: 40px; padding: 0 14px; font-size: 15px; }
   .app .seg button { height: 34px; padding: 0 12px; font-size: 15px; }
   .editing .strip { --in-line: var(--broad); --lines: var(--broad-lines); }
-  .faders .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(4.4 * var(--ch) + 5.2 * var(--ch) / var(--lines))); margin-top: 4px; row-gap: 0; }
+  .faders .strip { --pick-room: calc(4.4 * var(--ch) + 5.2 * var(--ch) / var(--lines)); margin-top: 4px; row-gap: 0; }
   .app .number { height: 17px; line-height: 17px; margin-top: 2px; font-size: min(12.5px, calc(var(--track) * 0.54)); }
-  .app .make .count button { height: 40px; padding: 0 min(6px, 0.6 * var(--cw)); font-size: min(15.5px, 1.66 * var(--cw)); }
+  .make { gap: 8px; }
+  .app .make .count button { height: 40px; padding: 0 min(6px, 0.6 * var(--cw)); font-size: min(15.5px, calc((100 * var(--cw) - 2 * var(--pad)) * 0.0185)); }
   .count small { font-size: 11px; }
   .app .kit { border-radius: 18px; grid-template-columns: repeat(7, minmax(47px, 1fr)); }
   .app .kit button { height: 40px; gap: 1px; font-size: 10.5px; }
@@ -325,14 +334,14 @@
   .slot { --y: 47%; }
   .editing .slot { --y: 44%; }
   .second .hint { min-height: 2.5em; }
-  .marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(5 * var(--ch) + 4.4 * var(--ch) / var(--lines))); --label: 11px; margin-top: 2px; margin-bottom: 4px; row-gap: 0; }
+  .marked .strip { --pick-room: calc(5 * var(--ch) + 4.4 * var(--ch) / var(--lines)); --label: 11px; margin-top: 2px; margin-bottom: 4px; row-gap: 0; }
 }
-@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 350px) {
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) and (max-height: 350px) {
   .app .beside .quick { height: 28px; }
   .editing .beside { bottom: calc(100% + 1px); }
 }
-/* Making a pattern on a small phone on its side. The buttons for the speed can wait. */
-@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 480px) {
+/* Making a pattern on a small phone on its side, or under the bars of its browser. The buttons for the speed can wait. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 830px) and (max-height: 480px), (min-aspect-ratio: 11 / 10) and (max-width: 1000px) and (max-height: 360px) {
   .editing { --tempo: 64px; }
   .editing .tempo .pill { display: none; }
   /* The first row is as high as the one with the name, which lies over it. */
@@ -361,7 +370,7 @@
   .beside { position: absolute; right: var(--pad); bottom: calc(100% + 5px); margin: 0; --soft: rgba(var(--over-rgb), 0.93); }
   .editing .slot { --y: calc(100% - 84px - var(--r) * 0.98); }
 }
-@media (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 830px) and (max-height: 480px) {
+@media (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 830px) and (max-height: 480px), (min-aspect-ratio: 11 / 10) and (min-width: 700px) and (max-width: 1000px) and (max-height: 360px) {
   .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad) - 300px); }
   .editing:is(.two-rows, .faders) .song { display: none; }
 }
@@ -424,7 +433,7 @@
 }
 /* A chord of your own: the strings on one side, the rest next to them. */
 @media (min-aspect-ratio: 11 / 10) and (min-width: 540px) and (max-height: 899px) {
-  .sheet.shaper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 16px; align-content: start; width: min(760px, 100 * var(--cw) - 16px); left: var(--side); --side: clamp(8px, 100 * var(--cw) - 768px, var(--pad)); --fret: min(44px, (100 * var(--ch) - 126px) / 5); }
+  .sheet.shaper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 16px; align-content: start; width: min(760px, 100 * var(--cw) - 2 * var(--rim)); left: var(--side); --rim: max(8px, var(--safe-side)); --side: clamp(var(--rim), 100 * var(--cw) - 768px, var(--pad)); --fret: min(44px, (100 * var(--ch) - 131px) / 5); }
   .left-handed .sheet.shaper { left: auto; right: var(--side); }
   .shaper .head { grid-column: 1 / -1; }
   .shaper .board { margin: 0 0 4px; }
@@ -462,23 +471,28 @@
 
 /* After you stop: a card on a large page, and with two columns on one that is wider than high. */
 @media (max-width: 359px) {
+  .after h2 { font-size: min(10.8 * var(--cw), 5.6 * var(--ch)); }
   .after .big, .app .after .pill { padding: 0 14px; }
 }
 @media (max-width: 699px) and (max-height: 700px) and (max-aspect-ratio: 11 / 10) {
   .after .logo { display: none; }
+}
+@media (max-width: 699px) and (max-height: 539px) and (max-aspect-ratio: 11 / 10) {
+  .after dd { font-size: 18px; }
+  .after .big, .app .after .pill { height: 45px; }
 }
 @media (min-width: 700px) {
   .sheet.after { top: auto; border-radius: 30px; padding: 26px var(--edge) 28px; }
   .app .after .close { top: 26px; }
 }
 @media (min-aspect-ratio: 11 / 10) {
-  .sheet.after { left: var(--side); right: auto; top: auto; bottom: 8px; --side: clamp(8px, 100 * var(--cw) - 768px, var(--pad)); width: min(760px, 100 * var(--cw) - 16px); border-radius: 30px; padding: 20px var(--edge); display: grid; grid-template: "tale counts" 1fr "tale buttons" auto / minmax(0, 1.25fr) minmax(max-content, 1fr); gap: 14px 22px; }
+  .sheet.after { left: var(--side); right: auto; top: auto; bottom: 8px; --rim: max(8px, var(--safe-side)); --side: clamp(var(--rim), 100 * var(--cw) - 768px, var(--pad)); width: min(760px, 100 * var(--cw) - 2 * var(--rim)); border-radius: 30px; padding: 20px var(--edge); display: grid; grid-template: "tale counts" 1fr "tale buttons" auto / minmax(0, 1.25fr) minmax(max-content, 1fr); gap: 14px 22px; }
   .left-handed .sheet.after { left: auto; right: var(--side); }
   .after .logo { display: none; }
   .after .tale { grid-area: tale; }
   .after h2 { font-size: min(38px, 4.6 * var(--cw), 9 * var(--ch)); }
   .after p { margin-top: 6px; font-size: 17px; }
-  .trail { margin-top: 10px; margin-right: 0; }
+  .trail { margin-top: 10px; margin-right: 0; max-width: calc(108 * var(--ch)); }
   .after dl { grid-area: counts; align-self: end; }
   .after dt { font-size: min(44px, 9 * var(--ch)); }
   .after dd { font-size: min(23px, 5 * var(--ch)); }
@@ -528,10 +542,6 @@
 @media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) {
   .tempo { gap: 9px; }
 }
-/* So many labels that the page has to scroll. */
-@media (max-aspect-ratio: 11 / 10), (max-height: 480px) {
-  .heaps .page { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-}
 @media (min-width: 700px) and (min-height: 1101px) and (max-height: 1260px) and (max-aspect-ratio: 11 / 10) {
   .tags .page { grid-template-rows: auto minmax(40px, 1fr) auto auto auto auto; }
 }
@@ -557,11 +567,11 @@
 }
 /* Making a pattern on a low laptop window: two lines of beats with every label need the height, so the picks are a little smaller. */
 @media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 481px) and (max-height: 730px) {
-  .editing.two-rows.heaps .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .editing.two-rows.heaps .strip { --pick-room: calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines)); }
   .editing.two-rows.heaps .slot { --y: 44%; }
 }
 @media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 731px) and (max-height: 850px) {
-  .editing.two-rows.heaps .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines))); }
+  .editing.two-rows.heaps .strip { --pick-room: calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines)); }
   .editing.two-rows.heaps .slot { --y: 38%; }
 }
 @media (min-aspect-ratio: 11 / 10) and (min-width: 1001px) and (min-height: 481px) and (max-height: 600px) {
@@ -590,5 +600,5 @@
 /* Short phones with three lines of beats. */
 @media (max-width: 699px) and (max-height: 760px) and (max-aspect-ratio: 11 / 10) {
   .tall.marked .page { grid-template-rows: auto minmax(34px, 1fr) auto auto auto auto; }
-  .tall.marked .strip { --pick-size: min(calc(var(--cell) * 1.3), calc(2.2 * var(--ch) + 4.2 * var(--ch) / var(--lines))); row-gap: 0; }
+  .tall.marked .strip { --pick-room: calc(2.2 * var(--ch) + 4.2 * var(--ch) / var(--lines)); row-gap: 0; }
 }

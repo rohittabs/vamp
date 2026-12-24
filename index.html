@@ -224,7 +224,7 @@
 <!-- ================================================================ the app, see js/ui/app.js -->
 <template id="app">
 <div class="app {{ states }}" ref="root">
-<main class="page">
+<main class="page" ref="page">
   <div class="stage" ref="stage" @pointerdown="grab" @pointermove="move" @pointerup="letGo" @pointercancel="letGo">
     <div class="slot" ref="slot"></div>
     <div class="slot-front" ref="slotFront"></div>

@@ -7,7 +7,8 @@
    tags, heaps: more than one or two of them above one pick, faders: a bar for every stroke, tall, lots: three lines of beats,
    two-rows: two lines of beats on a wide page. */
 .app { position: relative; height: 100%; --pad: max(min(5.2 * var(--cw), 44px), var(--safe-side)); --high: min(14.6 * var(--cw), 9.4 * var(--ch)); --strip: calc(100 * var(--cw) - 2 * var(--pad)); --gap: min(2.2 * var(--cw), 18px); }
-.page { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template: "top" auto "mid" minmax(96px, 1fr) "name" auto "strip" auto "more" auto "go" auto / minmax(0, 1fr); }
+/* A page that is too full can be scrolled. */
+.page { position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; display: grid; grid-template: "top" auto "mid" minmax(96px, 1fr) "name" auto "strip" auto "more" auto "go" auto / minmax(0, 1fr); }
 .stage { grid-row: 1 / 3; grid-column: 1 / -1; }
 .slot { --r: min(28 * var(--stage-w), 26 * var(--stage-h)); --x: 41%; --y: calc(100% - var(--r) * 1.14); }
 .slot-front { --r: min(28 * var(--stage-w), 26 * var(--stage-h)); --x: 50%; --y: 50%; }
@@ -91,7 +92,7 @@
 .make-own .plus { fill: none; stroke: var(--body); stroke-width: 9; stroke-linecap: round; }
 
 /* ------------------------------------------------------------------ making a pattern */
-.make { display: flex; flex-flow: row wrap; gap: 8px; }
+.make { display: flex; flex-flow: row wrap; gap: 8px; --soft: rgba(var(--over-rgb), 0.93); }
 .make > * { flex: 1 0 100%; box-sizing: border-box; }
 .app .colour { flex: none; width: 44px; height: 46px; background: center / contain no-repeat; }
 .app input.title { flex: 1 1 0; width: 0; min-width: 0; padding: 2px 0; border-bottom: 3px solid var(--soft); font-size: min(var(--name-size, 6.3 * var(--cw)), 40px); }
@@ -116,8 +117,9 @@
    each with the number of lines. They come from js/ui/strip.js, like --fine: the most strokes that a beat of this pattern has,
    --labels: the most labels that stand above one pick, and --caption: room for what a beat is called.
    --between: the space between two beats, --beat and --cell: how wide a beat and a stroke in the finest beat are,
+   --pick-room: how high a pick may be here, --squeeze: how much of that is left when the page is too full, see squeeze() in js/ui/app.js,
    --pick-size, --count-size, --label: how high a pick, a count and a label are. */
-.strip { grid-area: strip; position: relative; display: flex; flex-wrap: wrap; --in-line: var(--slim); --lines: var(--slim-lines); --between: calc(var(--strip) * 0.022); --beat: calc(var(--strip) / var(--in-line) - var(--between)); --cell: calc(var(--beat) / var(--fine)); --pick-size: min(calc(var(--cell) * 1.3), calc(3.2 * var(--ch) + 5.2 * var(--ch) / var(--lines))); --count-size: max(14px, calc(var(--pick-size) * 0.4)); --label: clamp(calc(14.5px - var(--labels) * 0.9px), calc(var(--pick-size) * 0.3), 20px); row-gap: calc(var(--pick-size) * 0.14); margin: min(1.9 * var(--ch), 20px) calc(var(--pad) - var(--between)) 0 var(--pad); }
+.strip { grid-area: strip; position: relative; display: flex; flex-wrap: wrap; --in-line: var(--slim); --lines: var(--slim-lines); --between: calc(var(--strip) * 0.022); --beat: calc(var(--strip) / var(--in-line) - var(--between)); --cell: calc(var(--beat) / var(--fine)); --pick-room: calc(3.2 * var(--ch) + 5.2 * var(--ch) / var(--lines)); --pick-size: calc(min(calc(var(--cell) * 1.3), var(--pick-room)) * var(--squeeze, 1)); --count-size: max(14px, calc(var(--pick-size) * 0.4)); --label: clamp(calc(14.5px - var(--labels) * 0.9px), calc(var(--pick-size) * 0.3), 20px); row-gap: calc(var(--pick-size) * 0.14); margin: min(1.9 * var(--ch), 20px) calc(var(--pad) - var(--between)) 0 var(--pad); }
 .beat { flex: 0 0 calc(100% / var(--in-line)); box-sizing: border-box; padding: 0 var(--between) var(--caption, 0px) 0; position: relative; }
 .line { display: flex; align-items: flex-start; }
 .app .step { flex: 0 0 calc(var(--beat) / var(--strokes)); min-width: 0; padding-bottom: calc(var(--count-size) * 1.18); text-align: left; }
@@ -170,7 +172,7 @@
 .tempo { display: flex; align-items: center; gap: min(2.4 * var(--cw), 18px); }
 .bpm { display: block; text-align: center; font-size: 13px; line-height: 1.2; cursor: text; }
 .app .bpm input { display: block; width: 72px; height: 44px; margin: 0 auto 3px; border-radius: 15px; background: var(--soft); text-align: center; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 44px; font-variant-numeric: tabular-nums; }
-.app .tempo .pill { flex: none; aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.app .tempo .pill { flex: none; aspect-ratio: 1; min-width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
 .as-sign { font-size: 25px; line-height: 1; }
 .app .click[aria-pressed='true'] { background: var(--soft); color: inherit; }
 .app .click[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 2px var(--soft); }

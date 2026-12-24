@@ -6,8 +6,8 @@ let tell = () => {};
 
 const isApp = () => navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
-// An iPad says that it is a Mac, but no Mac can be touched.
-const isApple = () =>
+// An iPhone or an iPad. The iPad says that it is a Mac, but no Mac can be touched.
+export const isApple = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 
 // Listens from the start, because the browser asks only once, and early.

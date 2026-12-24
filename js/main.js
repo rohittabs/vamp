@@ -4,7 +4,7 @@ import { loadChords, loadPatterns, loadSettings } from './core/storage.js';
 import { Engine } from './engine.js';
 import { App } from './ui/app.js';
 import { First } from './ui/first.js';
-import { watchForOffer } from './ui/install.js';
+import { isApple, watchForOffer } from './ui/install.js';
 import { keepForLater } from './ui/offline.js';
 import { addShapes } from './ui/shapes.js';
 import { recall } from './ui/state.js';
@@ -30,6 +30,12 @@ function openApp(change) {
 
 function openFirst() {
   open(new First(find('#first'), engine, loadSettings() || {}, openApp));
+}
+
+// An iPhone makes the whole page bigger when you type into a small field, and leaves it like that. This stops it, and two fingers can
+// still do it. In other browsers two fingers could not do it any more, so they do not get it.
+if (isApple()) {
+  find('meta[name=viewport]').content += ', maximum-scale=1';
 }
 
 addShapes();
