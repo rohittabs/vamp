@@ -38,6 +38,25 @@ body { position: fixed; inset: 0; margin: 0; overflow: hidden; -webkit-user-sele
 .letters { fill: var(--word); }
 .cut { fill: var(--wedge); stroke: var(--wedge); }
 
+/* A pick for a stroke, the way it moves: down or up. js/ui/dress.js has the colours, and js/ui/strokes.js the words that go with a stroke. */
+.pick .turn { transform: translate(0, -7px); transition: transform 0.25s; }
+.up .pick .turn { transform: translate(0, 7px) rotate(180deg); }
+.pick .mark { transform: translate(0, -17px); }
+.up .pick .mark { transform: translate(0, 17px); }
+.pick .body { stroke-width: 3.4; }
+.pick :is(.wave, .cross) { fill: none; stroke-linecap: round; }
+.pick .cross { stroke-width: 10; }
+.pick .wave { stroke-width: var(--brush); }
+.strum .body { fill: var(--pick); stroke: var(--ink); }
+.strum .mark { fill: var(--on-pick); }
+.strum .wave { stroke: var(--on-pick); }
+.chuck .body { fill: var(--chuck); stroke: var(--chuck-edge); }
+.chuck .cross { stroke: var(--chuck-mark); }
+.ghost .body { fill: var(--ghost); stroke: var(--ghost-edge); }
+.ghost .mark { fill: var(--ghost-mark); }
+.now.ghost .body { fill: var(--ghost-now); }
+.now.ghost .mark { fill: var(--ghost-mark-now); }
+
 /* What there is to see until the app has started. It comes a moment later, because most of the time nobody needs it. */
 .splash { height: 100%; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; font-size: 17px; line-height: 1.4; animation: come 0.4s 0.5s both; }
 .splash p { margin: 0; max-width: 24em; }

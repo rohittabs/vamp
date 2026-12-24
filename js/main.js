@@ -5,6 +5,7 @@ import { Engine } from './engine.js';
 import { App } from './ui/app.js';
 import { First } from './ui/first.js';
 import { watchForOffer } from './ui/install.js';
+import { keepForLater } from './ui/offline.js';
 import { addShapes } from './ui/shapes.js';
 import { recall } from './ui/state.js';
 
@@ -39,11 +40,7 @@ if (loadSettings()) {
   openFirst();
 }
 engine.start();
+keepForLater();
 
 // For the tests, and for whoever likes to look around in the console.
 window.vamp = vamp;
-
-// From the second visit on it also opens without the internet. Not on localhost: there you want to see what you have just changed.
-if ('serviceWorker' in navigator && window.location.hostname !== 'localhost') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}

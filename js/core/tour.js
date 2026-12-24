@@ -1,4 +1,4 @@
-// What the two minute tour and the about page say, and what the guitar behind the words does meanwhile. templates/tour.html shows both.
+// What the two minute tour and the page about everything say, and what the guitar above the words does meanwhile. ui/tour.js shows both.
 // A page: cap, head and text are the words. s: the guitar behind them (level, p, bpm, inst, chords, capo, front, left, tone, bare, mono, dark, muted, make).
 // tries: buttons that change s, so that every page is something to play with. strip: the pattern as picks. song: the chords. facts, steps, rows, keys: lists.
 
@@ -423,7 +423,7 @@ export const TOUR = {
       steps: [
         'If you clear the data of your browser, the patterns you made are gone too.',
         'Every browser and every device keeps its own patterns.',
-        'The first visit loads the sounds, about 3 MB. After that they are there.',
+        'The first visit loads the sounds, about 2 MB. After that they are there.',
         'On a device without 3D you see a drawing of the guitar. Everything else is the same.',
       ],
       dots: true,

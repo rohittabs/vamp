@@ -124,27 +124,10 @@
 .step { position: relative; }
 .editing .step { padding-bottom: 0; }
 
-/* A pick for every stroke, the way it moves: down or up. js/ui/dress.js has the colours. */
+/* A pick for every stroke. base.css says what it looks like. */
 .step svg.pick { position: relative; display: block; height: var(--pick-size); width: calc(var(--pick-size) * 0.71); margin-left: calc((var(--cell) - var(--pick-size) * 0.71) / 2); overflow: visible; transform: scale(var(--loud)); transition: transform 0.12s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .step.now svg.pick { transform: translateY(8%) scale(calc(var(--loud) * 1.14)); }
 .step.now.up svg.pick { transform: translateY(-8%) scale(calc(var(--loud) * 1.14)); }
-.pick .turn { transform: translate(0, -7px); transition: transform 0.25s; }
-.up .pick .turn { transform: translate(0, 7px) rotate(180deg); }
-.pick .mark { transform: translate(0, -17px); }
-.up .pick .mark { transform: translate(0, 17px); }
-.pick .body { stroke-width: 3.4; }
-.pick :is(.wave, .cross) { fill: none; stroke-linecap: round; }
-.pick .cross { stroke-width: 10; }
-.pick .wave { stroke-width: var(--brush); }
-.strum .body { fill: var(--pick); stroke: var(--ink); }
-.strum .mark { fill: var(--on-pick); }
-.strum .wave { stroke: var(--on-pick); }
-.chuck .body { fill: var(--chuck); stroke: var(--chuck-edge); }
-.chuck .cross { stroke: var(--chuck-mark); }
-.ghost .body { fill: var(--ghost); stroke: var(--ghost-edge); }
-.ghost .mark { fill: var(--ghost-mark); }
-.now.ghost .body { fill: var(--ghost-now); }
-.now.ghost .mark { fill: var(--ghost-mark-now); }
 /* The stroke that the keys write next. */
 :is(.step, .level)[aria-current='true']::before { content: ''; position: absolute; left: calc(var(--cell) * 0.02); width: calc(var(--cell) * 0.96); top: calc(var(--label) * var(--labels) - 3px); height: calc(var(--pick-size) + 6px); border-radius: 12px; background: var(--soft); box-shadow: inset 0 0 0 2.5px var(--fg); }
 
