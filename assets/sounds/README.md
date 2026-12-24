@@ -11,7 +11,7 @@ Short recordings of single notes, one for each string that is hit. A strum plays
 
 All of them are in the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Thank you for that.
 
-What was done to them: cut to length, faded out, freed from the rumble below the lowest note, made equally loud to the ear, and packed as MP3 with a few hundredths of a second between them. How far a note was out of tune was measured, and the app corrects it while it plays.
+What was done to them: cut to length, faded out, freed from the rumble below the lowest note, made equally loud to the ear, and packed as MP3 with a few hundredths of a second between them. Where the pick scratched along a string for a while, the note begins just before the pick lets go of it, so that all strings of a strum come at the right moment. How far a note was out of tune was measured, and the app corrects it while it plays.
 
 `clips.json` says where everything is. `mark` is the time of a click at the beginning of every file: browsers move the sound a little when they unpack an MP3, and the click shows by how much. `front` is what was kept of the moment before a string is hit. Then come the files with their clips, each one as a list:
 

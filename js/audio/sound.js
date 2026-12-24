@@ -6,6 +6,12 @@ import { KIT } from './kit.js';
 import { hz, pluck, random } from './pluck.js';
 import { fetchSounds, keepSounds, unpackSounds } from './recordings.js';
 
+// Up to 0.8 nothing changes, and it never becomes more than 1.
+function rounded(x) {
+  const far = Math.abs(x);
+  return Math.sign(x) * (far < 0.8 ? far : 0.8 + 0.2 * Math.tanh((far - 0.8) / 0.2));
+}
+
 export class Sound {
   constructor() {
     this.banks = {};
@@ -55,7 +61,14 @@ export class Sound {
     press.attack.value = 0.004;
     press.release.value = 0.16;
     this.out.connect(press);
-    press.connect(ctx.destination);
+    // The peaks of the loudest strums are more than a speaker can do. It would cut them off, here they are rounded.
+    const half = ctx.createGain();
+    half.gain.value = 0.5;
+    const round = ctx.createWaveShaper();
+    round.curve = Float32Array.from({ length: 1025 }, (_, i) => rounded(i / 256 - 2));
+    press.connect(half);
+    half.connect(round);
+    round.connect(ctx.destination);
     // a small room
     const room = ctx.createConvolver();
     const wet = ctx.createGain();
@@ -262,7 +275,7 @@ export class Sound {
     const c = best[1] && far(best[1]) - far(best[0]) < 0.5 && ++this.turn % 2 ? best[1] : best[0];
     return {
       b: sheet.b,
-      from: sheet.late + c[3],
+      from: sheet.click + c[3],
       long: c[4],
       gain: c[5],
       rate: Math.pow(2, (at - c[0] - c[2] / 100) / 12),
@@ -273,7 +286,7 @@ export class Sound {
     const l = bank.more.clips.filter((c) => c[0] === kind && c[1] === which);
     const c = l.length ? l[Math.floor(Math.random() * l.length)] : null;
     return c
-      ? { b: bank.more.b, from: bank.more.late + c[3], long: c[4], gain: c[5], rate: 0.98 + Math.random() * 0.04 }
+      ? { b: bank.more.b, from: bank.more.click + c[3], long: c[4], gain: c[5], rate: 0.98 + Math.random() * 0.04 }
       : null;
   }
 

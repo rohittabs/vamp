@@ -69,7 +69,8 @@ export function fetchSounds(id) {
   return got[id];
 }
 
-// Turns one file into sound. Every browser moves the sound a little while it unpacks it, so each file begins with a click that tells by how much.
+// Turns one file into sound. Every browser moves the sound a little while it unpacks it, so each file begins with a click, and all places
+// are counted from there. mark: where the click should be, for the case that it cannot be found.
 async function unpack(ctx, sheet, mark) {
   const b = await new Promise((ok, no) => {
     const p = ctx.decodeAudioData(sheet.data, ok, no);
@@ -83,7 +84,7 @@ async function unpack(ctx, sheet, mark) {
   while (k < end && Math.abs(d[k]) < 0.3) {
     k++;
   }
-  return { b, late: k < end ? k / b.sampleRate - mark : 0, clips: sheet.clips };
+  return { b, click: k < end ? k / b.sampleRate : mark, clips: sheet.clips };
 }
 
 // All of it, ready to play. The files themselves are not needed after that.

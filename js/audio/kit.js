@@ -3,7 +3,8 @@
 // What the two instruments do not have in common.
 // real: how loud the recorded notes are, how loud a chuck and a single muted string, how fast each string stops under the palm, and a little tone control. less: how much softer some strings are.
 // The rest is for the strings that are made here. mute: the notes under a hand that lies on the strings; thin: 0 for the thickest string, 1 for the thinnest;
-// ring: how such a string sounds (see pluck); body: what the wood does to it; knock: a knuckle on that wood; loud: so that both are as loud to the ear.
+// ring: how such a string sounds (see pluck); body: what the wood does to it; knock: a knuckle on that wood;
+// loud, soft and chk: so that a strum, muted strings and a chuck are as loud to the ear as the recorded ones.
 export const KIT = {
   guitar: {
     real: {
@@ -21,9 +22,9 @@ export const KIT = {
     },
     mute: [43, 47, 50, 55, 62, 67],
     thin: [0, 0.2, 0.4, 0.6, 0.8, 1],
-    loud: 0.4,
-    soft: 0.62,
-    chk: 0.62,
+    loud: 0.84,
+    soft: 2,
+    chk: 1.36,
     knock: [210, 180, 82],
     thump: 128,
     noise: [3400, 2300, 1250, 800],
@@ -54,9 +55,9 @@ export const KIT = {
     },
     mute: [67, 60, 64, 69],
     thin: [0.75, 0, 0.45, 1],
-    loud: 0.4,
-    soft: 0.67,
-    chk: 0.72,
+    loud: 0.84,
+    soft: 2.4,
+    chk: 1.5,
     knock: [330, 280, 140],
     thump: 196,
     noise: [2900, 2000, 1500, 950],

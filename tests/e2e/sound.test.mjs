@@ -1,0 +1,280 @@
+// What comes out of the speakers. The app plays on a sound card that is only made of numbers, and then the sound is measured:
+// every string is in tune and comes at the right moment, the recordings and the strings made in the browser are as loud as each other,
+// and nothing is too loud. The last tests listen to a real sound card, in real time.
+
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { setup, until } from './helpers.mjs';
+
+let vamp;
+let page;
+
+before(async () => {
+  vamp = await setup();
+  page = await vamp.open();
+  await page.evaluate(studio);
+});
+
+after(() => vamp.close());
+
+// The chords that are strummed: G, D, Em and C on a guitar, C, Am, G and F on a ukulele. A null is a string that is left out.
+const CHORDS = {
+  guitar: [
+    [43, 47, 50, 55, 59, 67],
+    [null, null, 50, 57, 62, 66],
+    [40, 47, 52, 55, 59, 64],
+    [null, 48, 52, 55, 60, 64],
+  ],
+  ukulele: [
+    [67, 60, 64, 72],
+    [69, 60, 64, 69],
+    [67, 62, 67, 71],
+    [69, 60, 65, 69],
+  ],
+};
+
+const KINDS = ['guitar', 'ukulele'].flatMap((inst) => [
+  { inst, made: false, name: `the recordings of the ${inst}` },
+  { inst, made: true, name: `the ${inst} that is made in the browser` },
+]);
+
+/* ---------- in the page ---------- */
+
+async function studio() {
+  const { Sound } = await import('/js/audio/sound.js');
+  const RATE = 44100;
+  const banks = {};
+
+  // Plays, and gives back both channels of what comes out. made: without the recordings.
+  window.record = async ({ inst, made, seconds = 1.5 }, play) => {
+    const ctx = new OfflineAudioContext(2, seconds * RATE, RATE);
+    const sound = new Sound();
+    sound.ctx = ctx;
+    sound.wire(ctx);
+    sound.inst = inst;
+    if (!made) {
+      if (!banks[inst]) {
+        await sound.bring(inst).done;
+        banks[inst] = sound.banks[inst];
+      }
+      sound.banks[inst] = banks[inst];
+    }
+    play(sound);
+    const out = await ctx.startRendering();
+    const [left, right] = [out.getChannelData(0), out.getChannelData(1)];
+    return { left, right, both: left.map((x, i) => (x + right[i]) / 2) };
+  };
+
+  // How strong one frequency is. sound: with an eighth of the numbers, see below.
+  const strength = (sound, frequency) => {
+    const turn = (2 * Math.PI * frequency * 8) / RATE;
+    let a = 0;
+    let b = 0;
+    sound.forEach((x, i) => {
+      a += x * Math.cos(turn * i);
+      b += x * Math.sin(turn * i);
+    });
+    return Math.hypot(a, b);
+  };
+
+  // How many cents the note is away from where it should be, at most 60. 100 cents are one fret. It looks at three quarters of a second,
+  // and for these low notes every eighth number is enough.
+  window.centsOff = (sound, from, note) => {
+    const long = Math.round((0.75 * RATE) / 8);
+    const start = Math.round(from * RATE);
+    const few = Array.from({ length: long }, (_, i) => {
+      const x = sound.subarray(start + i * 8, start + i * 8 + 8).reduce((a, b) => a + b);
+      return x * (1 - Math.cos((2 * Math.PI * i) / long));
+    });
+    const frequency = 440 * 2 ** ((note - 69) / 12);
+    const fit = (cents) => [1, 2].reduce((all, k) => all + strength(few, k * frequency * 2 ** (cents / 1200)), 0);
+    let best = 0;
+    for (const [step, most] of [
+      [12, 5],
+      [4, 2],
+      [1, 3],
+    ]) {
+      const near = Array.from({ length: 2 * most + 1 }, (_, i) => best + (i - most) * step);
+      const found = near.map(fit);
+      best = near[found.indexOf(Math.max(...found))];
+    }
+    return best;
+  };
+
+  // How many milliseconds after a moment the sound begins: when it has a seventh of its first peak.
+  window.lateBy = (sound, at) => {
+    const from = Math.round((at - 0.05) * RATE);
+    const near = sound.subarray(from, from + 0.15 * RATE).map(Math.abs);
+    const top = Math.max(...near) / 7;
+    return near.findIndex((x) => x > top) / 44.1 - 50;
+  };
+
+  // How loud it is, in decibels. The filter takes away what the ear hardly hears.
+  window.loudness = async (sound, from, long) => {
+    const ctx = new OfflineAudioContext(1, long * RATE, RATE);
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, sound.length, RATE);
+    src.buffer.copyToChannel(sound, 0);
+    const low = ctx.createBiquadFilter();
+    low.type = 'highpass';
+    low.frequency.value = 500;
+    low.Q.value = -3;
+    src.connect(low);
+    low.connect(ctx.destination);
+    src.start(0, from);
+    const heard = (await ctx.startRendering()).getChannelData(0);
+    return 10 * Math.log10(heard.reduce((all, x) => all + x * x, 0) / heard.length + 1e-12);
+  };
+
+  // A strum, down (-1) or up (1), one string after the other.
+  window.strum = (sound, chord, at, power, way = -1, how = {}) => {
+    const strings = chord.map((_, i) => i).filter((i) => chord[i] !== null);
+    (way < 0 ? strings : strings.reverse()).forEach((i, n) => sound.play(i, at + n * 0.01, power, way, chord[i], how));
+  };
+}
+
+/* ---------- the tests ---------- */
+
+describe('every string', () => {
+  for (const { name, ...kind } of KINDS) {
+    it(`is in tune and on time: ${name}`, async () => {
+      const wrong = await page.evaluate(async (o) => {
+        const { OPEN_STRINGS } = await import('/js/core/shapes.js');
+        const found = [];
+        for (let i = 0; i < OPEN_STRINGS[o.inst].length; i++) {
+          for (const fret of [0, 1, 2, 3, 5, 8, 12]) {
+            const note = OPEN_STRINGS[o.inst][i] + fret;
+            // Twice, because the recordings take turns, and hard and soft are not the same.
+            for (const power of [0.6, 0.95]) {
+              const { both } = await window.record(o, (sound) => sound.play(i, 0.4, power, 1, note, {}));
+              const [cents, late] = [window.centsOff(both, 0.6, note), window.lateBy(both, 0.4)];
+              if (Math.abs(cents) > 12 || late < -3 || late > 14) {
+                found.push(`string ${i}, fret ${fret}, power ${power}: ${cents} cents off, ${late.toFixed(1)} ms late`);
+              }
+            }
+          }
+        }
+        return found;
+      }, kind);
+      assert.deepEqual(wrong, []);
+    });
+  }
+});
+
+describe('a stroke', () => {
+  for (const { name, ...kind } of KINDS) {
+    it(`is as loud and as long as it should be: ${name}`, async () => {
+      const got = await page.evaluate(
+        async ({ o, chord }) => {
+          const { record, loudness, lateBy, strum } = window;
+          const out = { strums: [], palms: [] };
+          for (const power of [0.05, 0.3, 0.6, 0.85, 1.2]) {
+            const { both } = await record(o, (sound) => strum(sound, chord, 0.4, power));
+            out.strums.push(await loudness(both, 0.4, 0.3));
+          }
+          // What is left a quarter of a second later, without a palm mute, with hardly any, with a usual one and with a heavy one.
+          for (const palm of [0, 0.05, 0.5, 1]) {
+            const { both } = await record(o, (sound) => strum(sound, chord, 0.4, 0.8, -1, { palm }));
+            out.palms.push((await loudness(both, 0.65, 0.1)) - (await loudness(both, 0.4, 0.1)));
+          }
+          const chuck = (await record(o, (sound) => sound.chuck(0.4, 0.8, 1))).both;
+          out.chuck = {
+            late: lateBy(chuck, 0.4),
+            loud: await loudness(chuck, 0.38, 0.15),
+            left: await loudness(chuck, 0.7, 0.2),
+          };
+          return out;
+        },
+        { o: kind, chord: CHORDS[kind.inst][0] },
+      );
+      const { strums, palms, chuck } = got;
+      const text = JSON.stringify(got);
+      assert.ok(
+        strums.every((x, i) => !i || x > strums[i - 1] + 2),
+        `the louder it is written, the louder it is: ${text}`,
+      );
+      assert.ok(
+        palms.every((x, i) => !i || x < palms[i - 1] - 4),
+        `the heavier the palm, the shorter it is: ${text}`,
+      );
+      assert.ok(Math.abs(chuck.late) < 14, `a chuck is on time: ${text}`);
+      assert.ok(chuck.left < chuck.loud - 25, `a chuck is short: ${text}`);
+      assert.ok(Math.abs(chuck.loud - strums[3]) < 8, `a chuck is about as loud as a strum: ${text}`);
+    });
+  }
+
+  it('is as loud before the recordings have arrived as after', async () => {
+    for (const inst of ['guitar', 'ukulele']) {
+      const by = await page.evaluate(
+        async ({ inst: id, chords }) => {
+          const loud = { true: 0, false: 0 };
+          for (const made of [true, false]) {
+            for (const chord of chords) {
+              const { both } = await window.record({ inst: id, made }, (sound) => window.strum(sound, chord, 0.4, 0.8));
+              loud[made] += (await window.loudness(both, 0.4, 0.3)) / chords.length;
+            }
+          }
+          return loud.true - loud.false;
+        },
+        { inst, chords: CHORDS[inst] },
+      );
+      assert.ok(Math.abs(by) < 3, `${inst}: ${by.toFixed(1)} dB`);
+    }
+  });
+
+  it('is never too loud, however hard and fast somebody plays', async () => {
+    for (const { name, ...kind } of KINDS) {
+      const top = await page.evaluate(
+        async ({ o, chords }) => {
+          const { left, right } = await window.record({ ...o, seconds: 5 }, (sound) => {
+            for (let k = 0; k < 36; k++) {
+              window.strum(sound, chords[Math.floor(k / 9)], 0.1 + k * 0.125, 1.22, k % 2 ? 1 : -1);
+              if (k % 4 === 0) {
+                sound.knock(0.1 + k * 0.125, k % 16 === 0);
+              }
+            }
+          });
+          return [left, right].map((x) => x.reduce((most, y) => Math.max(most, Math.abs(y)), 0));
+        },
+        { o: kind, chords: CHORDS[kind.inst] },
+      );
+      assert.ok(Math.max(...top) <= 1 && Math.max(...top) > 0.4, `${name}: ${top}`);
+    }
+  });
+});
+
+describe('on a real sound card', () => {
+  // How loud the last moment is, from 0 to 1.
+  const loud = (p) =>
+    p.evaluate(() => {
+      const last = new Float32Array(8192);
+      window.ear.getFloatTimeDomainData(last);
+      return Math.max(...last.map(Math.abs));
+    });
+
+  it('it sounds after Play and is quiet after Stop, and nothing comes too late', async () => {
+    const p = await vamp.open({ real: true, settings: { id: 'miss', bpm: 120 } });
+    await p.press('Play');
+    await p.evaluate(() => {
+      const { sound } = window.vamp.engine;
+      const { play } = sound;
+      window.ear = sound.ctx.createAnalyser();
+      window.ear.fftSize = 8192;
+      sound.out.connect(window.ear);
+      window.told = [];
+      sound.play = (...stroke) => {
+        window.told.push(stroke[1] - sound.ctx.currentTime);
+        play.apply(sound, stroke);
+      };
+    });
+    await until(p, () => window.vamp.engine.sound.bring('guitar').done);
+    await until(p, () => window.told.length > 40);
+    assert.ok((await loud(p)) > 0.01, 'there is sound');
+    assert.ok(await p.evaluate(() => Math.min(...window.told) > 0), 'the sound card knows every string in time');
+    await p.press('Stop');
+    await p.waitForTimeout(900);
+    assert.ok((await loud(p)) < 0.002, 'and then there is none');
+    assert.deepEqual(p.errors, []);
+    await p.context().close();
+  });
+});
