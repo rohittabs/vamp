@@ -228,7 +228,7 @@ async function measureApp(making) {
   const wrong = [];
   const patterns = {
     eighths: [2, 2, 2, 2],
-    'a mix': [2, 4, 3, 2],
+    'a mix with swing': [2, 4, 3, 2],
     sixteenths: [4, 4, 4, 4],
     'three beats of triplets': [3, 3, 3],
     'fast triplets': [6, 6, 6, 6],
@@ -253,6 +253,7 @@ async function measureApp(making) {
         screen.change(
           makePattern({
             pers,
+            swing: pattern.endsWith('swing'),
             steps: Array.from({ length: n }, (_, i) => [1, 1, 2, 1, 0, 1][i % 6]),
             marks: Array.from({ length: n }, (_, i) => marks[i % marks.length]),
           }),
@@ -287,7 +288,7 @@ async function measureApp(making) {
           page.scrollTop = 0;
         }
         pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
-        if (pattern === 'eighths') {
+        if (pattern === 'eighths' || pattern.endsWith('swing')) {
           squeezed(buttons).forEach(say);
         }
         if (Math.min(...strokes.map((el) => boxOf(el).width)) < 8.5) {
@@ -408,6 +409,30 @@ async function measureNames(long) {
     outside(buttons, frame).forEach(say);
     pairs([...words, ...buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))]).forEach(say);
   }
+  // In the list of patterns a long name stands next to the speed, and after you stop it is a part of what you read.
+  const look = async (sheet, inside) => {
+    screen.openSheet(sheet);
+    await window.run(0.1);
+    const [box] = seen('.sheet');
+    const say = (what) => wrong.push(`the window ${sheet} with "${screen.preset().name}": ${what}`);
+    if (box.scrollWidth > box.clientWidth + 1) {
+      say(`too wide by ${box.scrollWidth - box.clientWidth}`);
+    }
+    inside(box).forEach(say);
+    screen.openSheet('');
+  };
+  const words = (selector, inside) => seen(selector, inside).map((el) => ({ name: nameOf(el), box: lettersOf(el) }));
+  await look('patterns', (list) => seen('.pattern', list).flatMap((button) => pairs(words('.what b, .how', button))));
+  // Twelve minutes of strums, chucks and ghosts.
+  screen.setState({ played: { strokes: [1035, 3162, 480], minutes: 12 } });
+  for (const preset of own) {
+    screen.choose(preset);
+    await look('after', (sheet) => [
+      ...outside(seen('p, button', sheet), frame),
+      ...pairs(words('h2, p, dt, dd, button', sheet)),
+      ...(sheet.scrollHeight > sheet.clientHeight + 1 ? ['it has to scroll'] : []),
+    ]);
+  }
   return wrong;
 }
 
@@ -415,7 +440,7 @@ it('every pattern by its own name', async () => {
   const wrong = [];
   await each(ALL, async (size) => {
     const page = await open(size);
-    const found = await page.evaluate(measureNames, ['Wonderful waltz in G', 'Mammoth boom chucka']);
+    const found = await page.evaluate(measureNames, ['Wonderful waltz in G', 'Supercalifragilistic']);
     wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
     await page.context().close();
   });

@@ -200,6 +200,9 @@ async function handOn(page, touch) {
 
 /* ---------- a page ---------- */
 
+// What Safari's engine says of files that were still on their way when a test went to the next page. Nothing is wrong then: every file comes from the same address.
+const LEFT_BEHIND = /^Fetch API cannot load .* due to access control checks/;
+
 // settings: how the app was left the last time. With null it is the very first visit. stored: more that the browser remembers.
 // edges: what the notch and the line at the bottom of a phone take away, only in Chromium. touch: a finger instead of a mouse. calm: somebody has asked for less movement. real: the clock and the sound card of the computer.
 // old: a browser that cannot balance the lines of a text, such as Safari before 17.5. agent: what the browser says that it is.
@@ -225,12 +228,9 @@ async function open(browser, address, options) {
   }
   const page = await context.newPage();
   page.errors = [];
-  page.on('pageerror', (e) => page.errors.push(e.stack || String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') {
-      page.errors.push(m.text());
-    }
-  });
+  const note = (text) => LEFT_BEHIND.test(text) || page.errors.push(text);
+  page.on('pageerror', (e) => note(e.stack || String(e)));
+  page.on('console', (m) => m.type() === 'error' && note(m.text()));
   if (real) {
     await page.addInitScript((s) => {
       if (s && window.location.protocol.startsWith('http') && !localStorage.length) {

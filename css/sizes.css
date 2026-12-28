@@ -168,6 +168,8 @@
   .stepper span { min-width: 43px; font-size: 13.5px; }
   .kit { grid-template-columns: repeat(7, auto); gap: 1px; }
   .app .kit button { font-size: 10px; }
+  .app .count button { border-radius: 9px; }
+  .app .recount { border-radius: 14px; }
   .app .kind { font-size: 11px; }
   .app p.kind { justify-content: flex-start; padding-right: 0; }
   /* The windows. */
@@ -306,7 +308,7 @@
   .make > .kit-row { min-width: 0; }
   .make > .name-row { width: calc(100 * var(--cw) - 2 * var(--pad) - 306px); }
   .app .make .count button { padding: 0 2px; border-radius: 14px; font-size: min(18px, 2 * var(--cw)); }
-  .count small { font-size: min(13px, 1.5 * var(--cw)); line-height: 1.1; letter-spacing: -0.01em; }
+  .count small { font-size: min(12px, 1.5 * var(--cw)); line-height: 1.05; letter-spacing: -0.01em; }
   .tail { display: block; }
   .app .kit { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .app .kit button { font-size: min(11.5px, 1.5 * var(--cw)); letter-spacing: -0.01em; }
@@ -317,8 +319,9 @@
   .play-hint { white-space: normal; width: 108px; text-wrap: balance; left: max(43%, calc(62px - var(--pad))); }
   .play-hint br { display: none; }
 }
-@media (min-aspect-ratio: 11 / 10) and (max-width: 739px) {
+@media (min-aspect-ratio: 11 / 10) and (max-width: 767px) {
   .app .kind { font-size: 12px; }
+  .app .recount { border-radius: 16px; }
 }
 @media (min-aspect-ratio: 11 / 10) and (max-width: 1000px) and (min-height: 481px) and (max-height: 640px) {
   .editing .tools { display: none; }
@@ -595,6 +598,7 @@
   .after h2 { max-width: calc(100% - 38px); }
 }
 @media (max-width: 699px) and (max-height: 539px) and (max-aspect-ratio: 109999 / 100000) {
+  .after p { font-size: 16px; }
   .after dd { font-size: 18px; }
   .after .big, .app .after .pill { height: 45px; }
 }
@@ -678,6 +682,7 @@
 /* So do they on phones on their side below the bars of a browser, with labels or without. */
 @media (min-aspect-ratio: 11 / 10) and (max-height: 319px) {
   .page { grid-template-rows: auto minmax(20px, 1fr) auto auto auto; }
+  .after p { font-size: 14.5px; }
   .trail { max-width: calc(100 * var(--ch)); }
   .side:not(.make) { display: flex; align-items: center; gap: 20px; max-width: calc(100 * var(--cw) - 2 * var(--pad)); }
   .left-handed .side:not(.make) { flex-direction: row-reverse; }
