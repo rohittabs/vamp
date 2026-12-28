@@ -14,7 +14,11 @@ const OPTIONS = {
       '--autoplay-policy=no-user-gesture-required',
     ],
   },
-  firefox: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } },
+  // On Linux, Firefox draws 3D only in a window. Without a screen the guitar is drawn in 2D there.
+  firefox: {
+    headless: process.platform !== 'linux' || !process.env.DISPLAY,
+    firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 },
+  },
   webkit: {},
 };
 

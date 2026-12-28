@@ -1,0 +1,36 @@
+# Runs all tests every time main changes and for every pull request, in the engines of Chrome, Firefox and Safari.
+# In a private repository GitHub counts the minutes, so there it is only Chrome. "Run workflow" always takes all three.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: In ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(github.event.repository.private && github.event_name != 'workflow_dispatch' && '["chromium"]' || '["chromium", "firefox", "webkit"]') }}
+    env:
+      VAMP_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install the browser
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Unit tests
+        run: npm test
+      # On Linux, Firefox draws 3D only in a window. This gives it a screen that nobody sees.
+      - name: Browser tests
+        run: xvfb-run --auto-servernum --server-args="-screen 0 2600x1700x24" npm run test:e2e

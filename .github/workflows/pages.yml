@@ -1,0 +1,69 @@
+# Publishes Vamp on GitHub Pages every time main changes.
+# Switch it on once: Settings, Pages, Build and deployment, Source: GitHub Actions.
+# ("Deploy from a branch" with main and / (root) works too. Then GitHub publishes the branch as it is, and this workflow has nothing to do.)
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: npm test
+      - name: Collect the website
+        run: |
+          mkdir _site
+          cp -r index.html about.html slides.html manifest.webmanifest sw.js css js assets _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      # Without this, the workflow would fail until somebody switches the website on. So it says what to do instead.
+      # Any other answer goes on, and real mistakes still show.
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -sS -o pages.json -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pages" || true)
+          if [ "$code" = "404" ]; then
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=The website is not switched on yet::In Settings, Pages, set Source to GitHub Actions. Then open Actions, choose this workflow, and press Run workflow. A private repository needs a paid plan for that, or has to be made public first."
+          elif [ "$code" = "200" ] && [ "$(jq -r .build_type pages.json)" != "workflow" ]; then
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=GitHub publishes the branch by itself::So there is nothing to do here. To publish only what has passed the unit tests, set Source to GitHub Actions in Settings, Pages."
+          else
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5
