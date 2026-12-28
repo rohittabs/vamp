@@ -9,6 +9,7 @@ import { patternCounting, patternNoteName, patternWords, samePattern } from '../
 import { FASTEST, PLAIN_COLOURS, PRESETS, SKIN_TONES, SLOWEST, fitTempo } from '../core/presets.js';
 import { saveSettings } from '../core/storage.js';
 import { placeInFront } from '../stage/front-view.js';
+import { NECK_BELOW } from '../stage/places.js';
 import { afterPart } from './after.js';
 import { stayAwake } from './awake.js';
 import { capoPart } from './capo.js';
@@ -116,11 +117,18 @@ export class App extends View {
       .map(box)
       .filter((b) => b.r > b.l && b.t > h * 0.25);
     const front = middleOf(box(slotFront));
+    const hole = middleOf(box(slot));
+    const roof = box(top).b;
+    // The neck is as dark as the name of the pattern, so it has to end above it. In the maker the name can stand at the top of the page.
+    // Then the ways to count come next, and the neck may go behind them a little, because they have a colour of their own.
+    const name = box(root.querySelector('.side .title')).t;
+    const floor = name > roof ? name : box(root.querySelector('.count')).t + 12;
     return {
       w,
       h,
-      ...middleOf(box(slot)),
-      roof: box(top).b,
+      ...hole,
+      cy: Math.min(hole.cy, floor - hole.R * NECK_BELOW),
+      roof,
       front: placeInFront({
         inst,
         cx: front.cx,

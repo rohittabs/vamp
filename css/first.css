@@ -43,7 +43,7 @@
   .first .words { justify-self: start; box-sizing: border-box; max-width: calc(58 * var(--cw)); padding-top: 0; }
   .words h1 { font-size: min(9.6 * var(--ch), 5.6 * var(--cw)); }
   .words p { font-size: max(16px, min(2.7 * var(--ch), 1.7 * var(--cw))); }
-  .choose { flex: 0 0 auto; grid-template-columns: repeat(2, minmax(170px, 1fr)) auto; align-items: end; width: min(52 * var(--cw), 560px); }
+  .choose { flex: 0 0 auto; grid-template-columns: repeat(2, minmax(min(170px, 24 * var(--cw)), 1fr)) auto; align-items: end; width: min-content; min-width: min(52 * var(--cw), 560px); }
   .first .choose .big { grid-column: auto; padding: 0 28px; }
   .first .next { justify-self: start; padding-top: min(2.6 * var(--ch), 24px); padding-bottom: max(16px, min(4.6 * var(--ch), 46px)); }
   .first.left-handed :is(.words, .next) { justify-self: end; }
@@ -57,4 +57,17 @@
   .one small { display: none; }
   .choose { grid-template-columns: repeat(2, minmax(112px, 1fr)) auto; gap: 9px; }
   .first .choose .big { height: 52px; font-size: 19px; padding: 0 20px; }
+}
+/* The lowest phones on their side, below the bars of a browser. */
+@media (min-aspect-ratio: 11 / 10) and (max-height: 319px) {
+  .first { grid-template-rows: auto minmax(6px, 1fr) auto auto; }
+  .first .slot { --r: max(41px, min(19.5 * var(--stage-h), 10.4 * var(--stage-w))); }
+  .first .logo { width: 37px; height: 42px; }
+  .first .skip { height: 44px; }
+  .first .one { height: 80px; }
+  /* The button stands next to the words, below the hole. */
+  .first .next { position: static; }
+  .first .next > button { position: absolute; right: var(--pad); bottom: 16px; }
+  .first.left-handed .next > button { right: auto; left: var(--pad); }
+  .first .words { max-width: calc(100 * var(--cw) - 2 * var(--pad) - 210px); }
 }

@@ -14,6 +14,7 @@ before(async () => {
 
 after(() => vamp.close());
 
+// The lowest ones are phones on their side, where the bars of the browser take a quarter of the height.
 const SIZES = [
   [320, 454],
   [320, 568],
@@ -25,11 +26,14 @@ const SIZES = [
   [430, 390],
   [430, 740],
   [430, 932],
+  [568, 270],
   [568, 320],
+  [640, 280],
   [640, 330],
   [667, 375],
   [690, 750],
   [740, 360],
+  [756, 308],
   [844, 390],
   [932, 430],
   [768, 954],
@@ -87,8 +91,17 @@ const OLD = [
 
 const ALL = [...SIZES, ...WINDOWS, ...(NAME === 'chromium' ? [...NOTCHES, ...OLD] : [])];
 
-const sizeOf = ({ width, height, edges, old }) =>
-  `${width} x ${height}${edges ? ' with a notch' : ''}${old ? ' in an older browser' : ''}`;
+// Pages that are the other way around for somebody who strums with the left hand.
+const LEFT = [
+  [568, 270],
+  [740, 360],
+  [844, 390],
+  [740, 520],
+  [1024, 768],
+].map(([width, height]) => ({ width, height, touch: true, settings: { left: true } }));
+
+const sizeOf = ({ width, height, edges, old, settings }) =>
+  `${width} x ${height}${edges ? ' with a notch' : ''}${old ? ' in an older browser' : ''}${settings ? ' for the left hand' : ''}`;
 
 /* ---------- a ruler for the page ---------- */
 
@@ -153,6 +166,17 @@ function bringRuler() {
     }
     return false;
   };
+  // From where to where the ink of a single line goes, from top to bottom.
+  const inkOf = (el) => {
+    const { top, bottom } = boxOf(el);
+    const style = getComputedStyle(el);
+    const px = (name) => parseFloat(style[name]);
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const ink = pen.measureText(el.value || el.textContent);
+    const middle = (top + px('paddingTop') + bottom - px('paddingBottom') - px('borderBottomWidth')) / 2;
+    const line = middle + (ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) / 2;
+    return { top: line - ink.actualBoundingBoxAscent, bottom: line + ink.actualBoundingBoxDescent };
+  };
   // A word in the middle of a line has no width of its own.
   const cut = (el) => el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline';
   // What the notch leaves of the page.
@@ -178,7 +202,7 @@ function bringRuler() {
       .map((el) => `"${nameOf(el)}" leaves the page`);
   const squeezed = (buttons) =>
     buttons.filter(sticksOut).map((el) => `letters of "${nameOf(el)}" stand outside of their button`);
-  window.ruler = { boxOf, seen, nameOf, shared, pairs, lettersOf, squeezed, cut, room, outside };
+  window.ruler = { boxOf, seen, nameOf, shared, pairs, lettersOf, inkOf, squeezed, cut, room, outside };
 }
 
 async function open(options) {
@@ -193,7 +217,8 @@ async function open(options) {
 // Lays one pattern after the other on the strip, with and without labels, and measures. Gives back what is wrong.
 async function measureApp(making) {
   const { makePattern } = await import('/js/core/pattern.js');
-  const { boxOf, seen, nameOf, shared, pairs, lettersOf, squeezed, room, outside } = window.ruler;
+  const { TOP } = await import('/js/stage/places.js');
+  const { boxOf, seen, nameOf, shared, pairs, lettersOf, inkOf, squeezed, room, outside } = window.ruler;
   const { screen, engine } = window.vamp;
   const { stage } = engine;
   const frame = room();
@@ -241,7 +266,8 @@ async function measureApp(making) {
         const page = document.querySelector('.page');
         const tall = page.scrollHeight - page.clientHeight;
         const tiny = frame.width < 330 && frame.height < 480;
-        const most = full ? 200 : tiny ? 110 : n > 16 && frame.height < 400 ? 40 : 1;
+        const low = frame.height < 300 ? 65 : frame.height < 400 ? 40 : 1;
+        const most = full ? 200 : tiny ? 110 : n > 16 ? low : 1;
         if (tall > most) {
           say(`too tall by ${tall}`);
         }
@@ -311,20 +337,18 @@ async function measureApp(making) {
         if (hint && counts.some((box) => shared(box, boxOf(hint))[0] > 1 && shared(box, boxOf(hint))[1] > 1)) {
           say('the words under Play lie over the counts');
         }
-        // The dark neck of the guitar must not lie behind dark words.
-        const edges = [1, -1].map((s) => stage.onScreen([-9, s * stage.wood.neck, 0]).y);
+        // The dark neck of the guitar must not lie behind dark words. It stands on the guitar's top.
+        const edges = [1, -1].map((s) => stage.onScreen([-9, s * stage.wood.neck, TOP]).y);
         const neck = { top: Math.min(...edges), bottom: Math.max(...edges) };
-        const lies = (selector, by) =>
-          seen(selector).some((el) => Math.min(neck.bottom, boxOf(el).bottom) - Math.max(neck.top, boxOf(el).top) > by);
-        if (making && lies('.count', 9)) {
+        const under = (box) => Math.min(neck.bottom, box.bottom) - Math.max(neck.top, box.top);
+        if (seen('.count').some((el) => under(boxOf(el)) > 22)) {
           say('the neck lies under the ways to count');
         }
-        if (
-          making &&
-          lies('.name-row input', 12) &&
-          getComputedStyle(document.querySelector('.name-row')).borderRadius === '0px'
-        ) {
-          say('the neck lies under the name');
+        // On a low page the name has a button's colour behind it.
+        const [name] = seen('.side .title');
+        const plain = getComputedStyle(name.parentElement).backgroundColor === 'rgba(0, 0, 0, 0)';
+        if (plain && under(inkOf(name)) > 1) {
+          say(`the neck lies under the name by ${Math.round(under(inkOf(name)))}`);
         }
       }
     }
@@ -336,7 +360,7 @@ describe('the app, with every kind of pattern', () => {
   for (const making of [false, true]) {
     it(making ? 'while you make one' : 'while you play one', async () => {
       const wrong = [];
-      await each(ALL, async (size) => {
+      await each(making ? [...ALL, ...LEFT] : ALL, async (size) => {
         const page = await open(size);
         const found = await page.evaluate(measureApp, making);
         wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
@@ -529,6 +553,7 @@ it('all windows, for right and left hands, on a guitar and a ukulele', async () 
 /* ---------- the first minute, and after you stop ---------- */
 
 async function measureFirst() {
+  const { TOP } = await import('/js/stage/places.js');
   const { boxOf, seen, nameOf, shared, pairs, lettersOf, room, outside } = window.ruler;
   const { screen, engine } = window.vamp;
   const frame = room();
@@ -552,6 +577,15 @@ async function measureFirst() {
         say(`"${nameOf(el)}" lies over the strings`);
       }
     });
+    // The dark neck does not lie behind dark words either.
+    const { stage } = engine;
+    const [far, near] = [1, -1].map((s) => stage.onScreen([-9, s * stage.wood.neck, TOP]).y).sort((a, b) => a - b);
+    words.forEach((el) => {
+      const { top, bottom } = lettersOf(el);
+      if (Math.min(near, bottom) - Math.max(far, top) > 4) {
+        say(`the neck lies under "${nameOf(el)}"`);
+      }
+    });
     // At the first question nobody has to touch them yet.
     if (slot.left < frame.left || slot.right > frame.right || engine.stage.to0.R < (step === 'choose' ? 24 : 40)) {
       say('the strings are too small, or off the page');
@@ -562,8 +596,13 @@ async function measureFirst() {
 
 it('the first minute', async () => {
   const wrong = [];
-  await each(ALL, async (size) => {
-    const page = await open({ ...size, settings: null });
+  await each([...ALL, ...LEFT], async (size) => {
+    const page = await open({ settings: null, ...size });
+    // Nobody is left-handed at the very first visit, but the first minute can be opened again.
+    if (size.settings) {
+      await page.press('Vamp. About this app');
+      await page.press('The first minute again');
+    }
     const found = await page.evaluate(measureFirst);
     wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
     await page.context().close();

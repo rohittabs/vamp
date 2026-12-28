@@ -3,6 +3,7 @@
 
 import { readChords } from '../core/chords.js';
 import { PRESETS, SKIN_TONES } from '../core/presets.js';
+import { NECK_BELOW } from '../stage/places.js';
 import { dress } from './dress.js';
 import { boxesIn, middleOf, setPercents } from './places.js';
 import { View } from './view.js';
@@ -111,8 +112,10 @@ export class First extends View {
     const page = this.engine.canvas.getBoundingClientRect();
     const box = boxesIn(page);
     const hole = middleOf(box(slot));
-    const foot = box(words).b;
-    return { w: page.width, h: page.height, ...hole, roof: foot < hole.cy ? foot : 60 };
+    const { t: head, b: foot } = box(words);
+    // The words stand above the guitar, or on a wide page below the neck, which is as dark as they are and has to end there.
+    const place = foot < hole.cy ? { roof: foot } : { roof: 60, cy: Math.min(hole.cy, head - hole.R * NECK_BELOW) };
+    return { w: page.width, h: page.height, ...hole, ...place };
   }
 
   /* ---------- from step to step ---------- */
