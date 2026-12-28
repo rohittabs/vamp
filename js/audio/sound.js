@@ -60,6 +60,7 @@ export class Sound {
     press.ratio.value = 3;
     press.attack.value = 0.004;
     press.release.value = 0.16;
+    press.channelCountMode = 'explicit'; // always two channels, because Firefox begins with a new one whenever that changes
     this.out.connect(press);
     // The peaks of the loudest strums are more than a speaker can do. It would cut them off, here they are rounded.
     const half = ctx.createGain();
@@ -108,6 +109,14 @@ export class Sound {
       d[i] = r();
     }
     this.noise = noise;
+    // And a new one makes its first sound much too soft there. So the first one is a second of noise that nobody can hear.
+    const first = ctx.createBufferSource();
+    const quiet = ctx.createGain();
+    first.buffer = noise;
+    quiet.gain.value = 0.000001;
+    first.connect(quiet);
+    quiet.connect(press);
+    first.start();
     this.ringing = [null, null, null, null, null, null];
   }
 
