@@ -8,6 +8,8 @@
   --ink-rgb: 15, 35, 71; --fg-rgb: 15, 35, 71; --paper-rgb: 220, 240, 249; --over-rgb: 123, 181, 211;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  /* One percent of the page. js/ui/places.js measures it, and this is for the moment before that. */
+  --cw: 1vw; --ch: 1vh;
 }
 
 html { height: 100%; overflow: auto; overscroll-behavior: none; background: var(--body); color: var(--fg); font-family: var(--text); font-weight: 600; transition: background-color 0.6s, color 0.6s; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

@@ -166,9 +166,11 @@ async function handOn(page, touch) {
 
 // settings: how the app was left the last time. With null it is the very first visit. stored: more that the browser remembers.
 // edges: what the notch and the line at the bottom of a phone take away, only in Chromium. touch: a finger instead of a mouse. calm: somebody has asked for less movement. real: the clock and the sound card of the computer.
+// old: a browser that cannot balance the lines of a text, such as Safari before 17.5.
 async function open(browser, address, options) {
   const { path = '', width = 390, height = 844, touch = width < 700 || height < 480, scale = 1 } = options;
-  const { settings = {}, stored = {}, edges, calm = false, flat = false, real = false, offline = false } = options;
+  const { settings = {}, stored = {}, edges } = options;
+  const { calm = false, flat = false, real = false, offline = false, old = false } = options;
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: scale,
@@ -178,6 +180,12 @@ async function open(browser, address, options) {
     serviceWorkers: offline ? 'allow' : 'block',
   });
   context.setDefaultTimeout(8000);
+  if (old) {
+    await context.route('**/*.css*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/text-wrap: [a-z]+;/g, '') });
+    });
+  }
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.stack || String(e)));

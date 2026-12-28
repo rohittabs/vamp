@@ -65,9 +65,21 @@ const NOTCHES = [
   { width: height, height: width - 50, edges: { left: notch, right: notch, bottom: 21 } },
 ]);
 
-const ALL = [...SIZES, ...WINDOWS, ...(NAME === 'chromium' ? NOTCHES : [])];
+// Phones, tablets and computers that are not up to date: there the lines of a text break wherever they are full.
+const OLD = [
+  [320, 568],
+  [375, 548],
+  [375, 667],
+  [667, 375],
+  [768, 954],
+  [1024, 700],
+  [1280, 720],
+].map(([width, height]) => ({ width, height, touch: width < 1200, old: true }));
 
-const sizeOf = ({ width, height, edges }) => `${width} x ${height}${edges ? ' with a notch' : ''}`;
+const ALL = [...SIZES, ...WINDOWS, ...(NAME === 'chromium' ? [...NOTCHES, ...OLD] : [])];
+
+const sizeOf = ({ width, height, edges, old }) =>
+  `${width} x ${height}${edges ? ' with a notch' : ''}${old ? ' in an older browser' : ''}`;
 
 /* ---------- a ruler for the page ---------- */
 
