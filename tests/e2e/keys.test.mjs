@@ -418,6 +418,11 @@ it('Tab leads to every button that you see, and the browser shows where you are'
         }
         const wanted = await page.evaluate(() => {
           const sheet = document.querySelector('.sheet');
+          if (!sheet) {
+            // From the top. Firefox would go on at the place where somebody has written last.
+            document.body.tabIndex = -1;
+            document.body.focus();
+          }
           const all = [...document.querySelectorAll('.app :is(button, a, input, [tabindex="0"])')];
           window.waiting = new Set(
             all.filter((el) => {
@@ -428,9 +433,11 @@ it('Tab leads to every button that you see, and the browser shows where you are'
           );
           return window.waiting.size;
         });
-        for (let i = 0; i < wanted + 40; i++) {
+        // Not further than to the last one, because then it goes on to the buttons of the browser.
+        let waiting = wanted;
+        for (let i = 0; waiting && i < wanted + 40; i++) {
           await page.keyboard.press('Tab');
-          await page.evaluate(() => {
+          waiting = await page.evaluate(() => {
             const el = document.activeElement;
             if (window.waiting.delete(el)) {
               const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(el);
@@ -444,6 +451,7 @@ it('Tab leads to every button that you see, and the browser shows where you are'
                 window.unseen.push(el.outerHTML.slice(0, 80));
               }
             }
+            return window.waiting.size;
           });
         }
         const left = await page.evaluate(() => [...window.waiting].map((el) => el.outerHTML.slice(0, 90)));
@@ -457,5 +465,7 @@ it('Tab leads to every button that you see, and the browser shows where you are'
       assert.deepEqual(await page.evaluate(() => window.unseen), []);
       await page.context().close();
     },
+    // One after the other: only one window at a time has the keyboard.
+    1,
   );
 });

@@ -2,6 +2,7 @@
 
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { NAME } from '../../tools/browser.mjs';
 import { each, setup, until } from './helpers.mjs';
 
 let vamp;
@@ -391,7 +392,18 @@ describe('the ways out', () => {
 
   it('copies the link', async () => {
     const page = await vamp.open({ path: 'slides.html' });
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    if (NAME === 'chromium') {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    } else {
+      // No other browser lets a test look into the clipboard. Here is a piece of paper instead.
+      await page.evaluate(() => {
+        let paper = '';
+        navigator.clipboard.writeText = async (text) => {
+          paper = text;
+        };
+        navigator.clipboard.readText = async () => paper;
+      });
+    }
     await page.keyboard.press('End');
     await button(page, 'Copy link').click();
     await page.getByRole('status').filter({ hasText: 'The link is copied.' }).waitFor();

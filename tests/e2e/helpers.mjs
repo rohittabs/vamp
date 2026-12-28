@@ -10,6 +10,10 @@ import { startServer } from '../../tools/serve.mjs';
 
 // Runs before the scripts of the page. flat: a device that cannot draw in 3D. stored: what the browser remembers from the last visit.
 function prepare({ flat, stored }) {
+  // In some browsers an empty page comes first. There is nothing to prepare, and it may not remember anything.
+  if (!window.location.protocol.startsWith('http')) {
+    return;
+  }
   if (flat) {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
@@ -172,7 +176,7 @@ async function open(browser, address, options) {
   });
   if (real) {
     await page.addInitScript((s) => {
-      if (s && !localStorage.length) {
+      if (s && window.location.protocol.startsWith('http') && !localStorage.length) {
         localStorage.setItem('vamp.settings', JSON.stringify(s));
       }
     }, settings);

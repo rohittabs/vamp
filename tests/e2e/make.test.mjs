@@ -211,7 +211,8 @@ for (const [width, height] of SIZES) {
       await page.press('Make your own');
       await name.fill('Rohit <b>&"waltz\'');
       assert.equal(await name.inputValue(), 'Rohit <b>&"waltz\'');
-      await name.fill('A name that is much too long for this');
+      await name.fill('');
+      await name.pressSequentially('A name that is much too long for this');
       assert.equal((await name.inputValue()).length, 20);
       await name.fill('Monsoon waltz');
       await page.press('One beat less');
