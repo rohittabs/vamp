@@ -511,7 +511,7 @@ export const motion = {
       this.hand.vy += (clamp(sp, -1, 1) - this.hand.vy) * near(22);
       this.ghost += (this.ghostTo - this.ghost) * near(12);
       lift = Math.max(this.ghost, drag ? 0 : 0.5);
-      this.lift += (lift - this.lift) * near(drag ? 40 : 18); // under your finger it lands at once, or a quick flick would miss the first strings
+      this.lift += (lift - this.lift) * near(drag ? 80 : 18); // under your finger it lands at once, or a quick flick would miss the first strings
       y = this.hand.y;
       v = this.hand.vy;
       x = this.hand.x;
@@ -561,7 +561,9 @@ export const motion = {
       const down = y > was;
       const back = now && down === (now.up === 1); // floating back for another one the same way
       if (!back) {
-        for (let i = 0; i < all; i++) {
+        for (let n = 0; n < all; n++) {
+          // One frame of a quick strum catches several strings, in the order in which the hand comes to them.
+          const i = down ? n : all - 1 - n;
           q = this.str[i];
           const sy = q.s.y;
           const give = q.s.rel;

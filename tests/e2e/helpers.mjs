@@ -35,14 +35,36 @@ function prepare({ flat, stored }) {
   window.cancelAnimationFrame = (id) => frames.delete(id);
   performance.now = () => now;
 
-  // So many seconds, 60 frames in each. Drawing takes a hundred times longer than everything else together, so only draw = true does it.
+  // Waits until the page has heard that the finger, or the mouse, is at this height. Of a very small movement it may never hear.
+  let height;
+  let heard = () => {};
+  ['pointerdown', 'pointermove'].forEach((kind) =>
+    window.addEventListener(
+      kind,
+      (e) => {
+        height = e.clientY;
+        heard();
+      },
+      true,
+    ),
+  );
+  window.fingerAt = (y) =>
+    new Promise((done) => {
+      heard = () => Math.abs(height - y) < 1 && done();
+      heard();
+      setTimeout(done, 60);
+    });
+
+  // So many seconds, with as many frames in each as this screen shows. Drawing takes a hundred times longer than everything else
+  // together, so only draw = true does it.
+  window.hertz = 60;
   window.run = async (seconds, draw = false) => {
     const { stage } = window.vamp.engine;
     if (!draw) {
       stage.draw = () => {};
     }
-    for (let i = Math.max(1, Math.round(seconds * 60)); i > 0; i--) {
-      now += 1000 / 60;
+    for (let i = Math.max(1, Math.round(seconds * window.hertz)); i > 0; i--) {
+      now += 1000 / window.hertz;
       const due = [...frames.values()];
       frames.clear();
       due.forEach((act) => act(now));
@@ -131,33 +153,47 @@ async function handOn(page, touch) {
       const { cx, cy, R } = stage.viewTo ? stage.to1 : stage.to0;
       return [cx, cy + (stage.viewTo ? R : -R) * to];
     }, y);
+  // Not every browser waits until the page has heard of what the finger does.
+  const move = async (x, y) => {
+    await finger.move(x, y);
+    await page.evaluate((to) => window.fingerAt(to), y);
+  };
+  const lift = async () => {
+    await finger.lift();
+    await until(page, () => !window.vamp.engine.held);
+  };
+  // As fast as somebody can: after so many frames the finger is there.
+  const dash = async (from, to, frames) => {
+    const [x, y0] = await placeOf(from);
+    const [, y1] = await placeOf(to);
+    for (let i = 1; i <= frames; i++) {
+      await move(x, y0 + ((y1 - y0) * i) / frames);
+      await page.run(0);
+    }
+  };
   return {
+    dash,
     take: async (y) => finger.press(...(await placeOf(y))),
     go: async (from, to, seconds = 0.4) => {
       const [x, y0] = await placeOf(from);
       const [, y1] = await placeOf(to);
       for (let i = 0; i <= 12; i++) {
-        await finger.move(x, y0 + ((y1 - y0) * i) / 12);
+        await move(x, y0 + ((y1 - y0) * i) / 12);
         await page.run(seconds / 12);
       }
       await page.run(0.25);
     },
     // A quick one: after so many frames the finger is gone again.
     flick: async (from, to, frames = 3) => {
-      const [x, y0] = await placeOf(from);
-      const [, y1] = await placeOf(to);
-      await finger.press(x, y0);
-      for (let i = 1; i <= frames; i++) {
-        await finger.move(x, y0 + ((y1 - y0) * i) / frames);
-        await page.run(i < frames ? 1 / 60 : 0);
-      }
-      await finger.lift();
+      await finger.press(...(await placeOf(from)));
+      await dash(from, to, frames);
+      await lift();
       await page.run(0.6);
     },
-    letGo: () => finger.lift(),
+    letGo: lift,
     tap: async (y) => {
       await finger.press(...(await placeOf(y)));
-      await finger.lift();
+      await lift();
     },
   };
 }

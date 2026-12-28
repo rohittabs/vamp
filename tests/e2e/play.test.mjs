@@ -305,7 +305,8 @@ describe('the hand', () => {
       }
       await page.hand.take(-0.9);
       await page.hand.go(-0.9, 0.9);
-      await page.hand.go(0.9, 0);
+      // The hand goes further than the finger, so here it is in the middle.
+      await page.hand.go(0.9, 0.3);
       await page.hand.letGo();
       await page.run(1.2);
       assert.match(await page.locator('.hint').first().textContent(), /^It fell in/);
@@ -315,6 +316,36 @@ describe('the hand', () => {
       await page.press('Play');
       await page.run(8);
       assert.ok(await page.evaluate(() => window.heard.length > 10), 'and you get it back');
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
+  it('the strings of a quick strum sound one after the other, on a slow and on a fast screen', async () => {
+    for (const [inst, strings] of [
+      ['guitar', '0,1,2,3,4,5'],
+      ['ukulele', '0,1,2,3'],
+    ]) {
+      const page = await vamp.open({ settings: { inst } });
+      await page.evaluate(() => window.listen());
+      for (const hertz of [30, 60, 120]) {
+        await page.evaluate((to) => Object.assign(window, { hertz: to }), hertz);
+        for (const frames of [1, 2, 3, 6]) {
+          await page.hand.take(-0.9);
+          for (const down of [true, false]) {
+            const about = `${inst}, ${down ? 'down' : 'up'} in ${frames} frames of ${hertz} a second`;
+            await page.hand.dash(...(down ? [-0.9, 0.9] : [0.9, -0.9]), frames);
+            await page.run(0.4);
+            const notes = await page.evaluate(() => window.heard.splice(0));
+            const heard = notes.map(({ string }) => string);
+            assert.equal(String(down ? heard : heard.reverse()), strings, about);
+            const gaps = notes.slice(1).map(({ at }, i) => at - notes[i].at);
+            assert.ok(Math.min(...gaps) > 0.004, `${about}: ${gaps}`);
+          }
+          await page.hand.letGo();
+          await page.run(0.6);
+        }
+      }
       assert.deepEqual(page.errors, []);
       await page.context().close();
     }

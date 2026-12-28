@@ -19,6 +19,7 @@ export class Engine {
     this.seen = true;
     this.caught = 0;
     this.run = 0;
+    this.free = 0;
     this.inst = 'guitar';
     this.chordList = readChords('G');
     this.capoAt = 0;
@@ -160,19 +161,19 @@ export class Engine {
     this.step(i, bar);
   }
 
-  // Your finger pulled string i. In a quick strum one frame catches several strings: they still sound one after the other.
+  // Your finger pulled string i. In a quick strum one frame catches several strings: they still sound one after the other. free: when
+  // the last one leaves room for the next.
   plucked(i, power, dir, rings) {
     if (this.player.mode !== 'hold') {
       return;
     }
     const { sound, stage } = this;
-    if (this.last !== this.flash) {
-      this.flash = this.last;
-      this.nth = 0;
-    }
     if (rings && sound.ctx) {
       const note = stage.song[stage.bar % stage.song.length][i];
-      sound.play(i, sound.ctx.currentTime + this.nth++ * 0.005, power, dir > 0 ? -1 : 1, note);
+      const now = sound.ctx.currentTime;
+      const at = clamp(this.free, now, now + 0.03);
+      this.free = at + 0.005;
+      sound.play(i, at, power, dir > 0 ? -1 : 1, note);
     }
     this.felt(dir);
   }

@@ -172,7 +172,8 @@ describe('from page to page', () => {
       screen.refs.pages.scrollTo({ top: screen.at(3).offsetTop - 5 });
     });
     await arrived(page, 3);
-    await page.getByRole('button', { name: /Swipe up/ }).click();
+    const mouse = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    await page.getByRole('button', { name: mouse ? /Scroll or press/ : /Swipe up/ }).click();
     await arrived(page, 4);
     const clear = await page.evaluate(() =>
       [...document.querySelectorAll('.page')].flatMap((el, i) => (el.dataset.here === 'true' ? [i] : [])),
