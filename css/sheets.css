@@ -132,9 +132,9 @@
 .app .after .close { position: absolute; right: 18px; top: calc(min(3 * var(--ch), 25px) + 3px + env(safe-area-inset-top, 0px)); }
 .after h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: min(45px, 11.5 * var(--cw), 5.6 * var(--ch)); line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance; }
 .after p { margin: min(1.6 * var(--ch), 14px) 0 0; font-size: 19px; line-height: 1.38; }
-/* The path of the hand goes from edge to edge. It is 390 wide and 200 high. */
+/* The path of the hand goes from edge to edge, but on a low page not all the way. It is 390 wide and 200 high. */
 .trail::before { content: ''; display: block; padding-top: 51.28%; }
-.trail { margin: min(2.8 * var(--ch), 24px) calc(-1 * var(--edge)) 0; background: center / 100% 100% no-repeat; }
+.trail { margin: min(2.8 * var(--ch), 24px) calc(-1 * var(--edge)) 0; max-width: calc(72 * var(--ch)); background: center / 100% 100% no-repeat; }
 .after dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; align-items: baseline; }
 .after dt { font-family: var(--display); font-size: min(44px, 5.2 * var(--ch)); line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
 .after dd { margin: 0; font-size: 23px; }

@@ -120,7 +120,8 @@ export const headerPart = {
         cut: names[i].length > 6 ? 'cut' : '',
         inRow: signs[k].row.toFixed(2),
         onCard: signs[k].card.toFixed(2),
-        look: from + k < n ? '' : 'again',
+        // A name with a space stands in two lines.
+        look: [from + k >= n && 'again', names[i].includes(' ') && 'in-lines'].filter(Boolean).join(' '),
         lit: k === lit,
         dots: Array.from({ length: pattern.beats }, (_, b) => (k === lit && b <= beat ? 'on' : '')),
         label: `Bar ${i + 1}, ${spokenChord(names[i])}. Change it`,

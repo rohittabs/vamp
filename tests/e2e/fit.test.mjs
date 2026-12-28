@@ -26,7 +26,9 @@ const SIZES = [
   [430, 740],
   [430, 932],
   [568, 320],
+  [640, 330],
   [667, 375],
+  [690, 750],
   [740, 360],
   [844, 390],
   [932, 430],
@@ -43,12 +45,19 @@ const SIZES = [
   [2560, 1300],
 ].map(([width, height]) => ({ width, height, touch: width < 1000 }));
 
-// Small windows on a computer. With a mouse there are words under Play, if there is room for them.
+// Windows on a computer, also half of a laptop's screen, and one that is exactly 11 to 10. With a mouse there are words under Play, if
+// there is room for them.
 const WINDOWS = [
   [700, 900],
+  [720, 780],
   [740, 520],
+  [768, 700],
   [844, 400],
+  [880, 800],
+  [960, 800],
   [1000, 600],
+  [1001, 520],
+  [1440, 740],
 ].map(([width, height]) => ({ width, height, touch: false }));
 
 // iPhones with a notch or an island. From the home screen: upright, where the page begins below the clock, and on their side. And on
@@ -290,6 +299,10 @@ async function measureApp(making) {
         // The name and the picks, and the words under Play.
         const strip = boxOf(document.querySelector('.strip'));
         const side = boxOf(document.querySelector('.side'));
+        const edge = side.right - parseFloat(getComputedStyle(document.querySelector('.side')).paddingRight);
+        if (seen('.count, .kit').some((el) => boxOf(el).right > edge + 1)) {
+          say('a row of buttons is too long');
+        }
         if (shared(side, strip)[0] > 0 && shared(side, strip)[1] > 6) {
           say('the name lies over the picks');
         }

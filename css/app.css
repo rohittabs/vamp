@@ -64,6 +64,8 @@
 .app .chord { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 var(--beside); border-radius: var(--bend, 21px); font-family: var(--display); font-weight: 400; font-size: calc(min(19px, 4.8 * var(--cw)) * var(--tight, 1)); line-height: 1.15; white-space: nowrap; transition: background-color 0.12s, color 0.12s; }
 .app .chord[aria-current='true'] { background: var(--fg); color: var(--body); }
 .app .chord.again { opacity: 0.45; }
+/* Two lines reach into the corners. */
+.chord.in-lines { --bend: 12px; }
 .chord-name { display: block; width: min-content; max-width: 100%; margin: 0 auto; white-space: normal; font-size: calc(1em * var(--in-row, 1)); line-height: 1.08; }
 .chord-name.cut { overflow: hidden; text-overflow: ellipsis; }
 /* The beats of a bar. */
@@ -150,7 +152,9 @@
 .labels > span { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; height: var(--label); width: var(--cell); }
 .labels > .goes-on { width: 100%; }
 .labels > .goes-on.last { width: calc(100% + var(--between)); }
-.labels > .begins.goes-on { justify-content: flex-start; padding-left: calc((var(--cell) - var(--pick-size) * 0.71) / 2); box-sizing: border-box; }
+/* A word with a line begins where the pick begins, or a little earlier, if it would reach the next word otherwise. */
+.labels > .begins.goes-on { justify-content: flex-start; }
+.labels > .begins.goes-on::before { content: ''; flex: 0 1 calc((var(--cell) - var(--pick-size) * 0.71) / 2); margin-right: -3px; }
 .labels i { flex: 1 1 0; min-width: 0; height: 2px; background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); opacity: 0.8; }
 .app .labels svg { display: block; flex: none; height: calc(var(--label) * 0.74); width: var(--cell); margin: calc(var(--label) * 0.13) 0; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 

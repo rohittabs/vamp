@@ -65,7 +65,7 @@ export const capoPart = {
   // As wide as the window will be, so that the dots stay round: see .capo-book in css/sizes.css.
   neckWidth() {
     const { offsetWidth: w, offsetHeight: h } = this.refs.root;
-    return w >= 640 && h <= 700 && w >= h * 1.1 ? Math.round(Math.min(780, w * 0.9)) - 36 : 380;
+    return w >= 640 && h <= 700 && w * 10 >= h * 11 ? Math.round(Math.min(780, w * 0.9)) - 36 : 380;
   },
 
   capoValues() {
