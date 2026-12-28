@@ -174,6 +174,47 @@ describe('while you play', () => {
     assert.equal(await page.state('playing'), false, 'Esc stops');
   });
 
+  it('a click or a tap into a number or a name selects all of it, and what you type takes its place', async () => {
+    for (const [touch, options] of [
+      [false, {}],
+      [true, { width: 390, height: 844 }],
+    ]) {
+      const page = await open({ settings: { bpm: 70 }, touch, ...options });
+      const tempo = page.getByRole('textbox', { name: /^Beats a minute/ });
+      const volume = page.locator('.level[data-stroke="2"] .number');
+      const name = page.getByRole('textbox', { name: 'The name of your chord' });
+      const go = (field) => (touch ? field.tap() : field.click());
+      const cursor = (field) => field.evaluate((el) => el.selectionStart === el.selectionEnd);
+      const type = async (field, text) => {
+        await go(field);
+        await page.waitForTimeout(200);
+        assert.equal(await cursor(field), false, `${text}: all of it is selected`);
+        await page.keyboard.type(text);
+        assert.equal(await field.inputValue(), text);
+      };
+      await type(tempo, '93');
+      await page.waitForTimeout(600); // two quick taps select a word
+      await go(tempo);
+      await page.waitForTimeout(200);
+      assert.ok(await cursor(tempo), 'the second time it only puts the cursor there');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.state('bpm'), 93);
+
+      await page.type('c');
+      await page.press('Change the shape');
+      await type(name, 'Mine');
+      await page.press('Cancel');
+      await page.press('Done');
+      await page.press('Make your own');
+      await page.press('Volume of every stroke');
+      await type(volume, '35');
+      await page.keyboard.press('Enter');
+      assert.equal(await marks(page), '||35|||||');
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
   it('other patterns, other looks, and all windows', async () => {
     const page = await open();
     const first = await page.state('id');

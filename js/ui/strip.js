@@ -14,6 +14,7 @@ import {
   writeMark,
 } from '../core/pattern.js';
 import { TOOLS } from '../core/own.js';
+import { selectAll } from './fields.js';
 import { isMarked, labelsOf, linesOf, lookOf, marksOf, paintedOn, strokeName } from './strokes.js';
 
 // The tools with a bar for every stroke.
@@ -310,7 +311,7 @@ export const stripPart = {
         e.preventDefault();
       },
       select: (e) => {
-        e.target.select();
+        selectAll(e);
         this.point(i);
       },
       type: (e) => this.typeAmount(i, e.target.value),

@@ -14,6 +14,7 @@ import { stayAwake } from './awake.js';
 import { capoPart } from './capo.js';
 import { chordBookPart } from './chord-book.js';
 import { dress } from './dress.js';
+import { selectAll } from './fields.js';
 import { headerPart } from './header.js';
 import { howToInstall, onOffer, takeOffer } from './install.js';
 import { keyboardPart } from './keyboard.js';
@@ -394,7 +395,7 @@ export class App extends View {
       slower: () => this.setTempo(bpm - 5),
       faster: () => this.setTempo(bpm + 5),
       tempo: digits ?? String(bpm),
-      select: (e) => e.target.select(),
+      select: selectAll,
       type: (e) => this.typeTempo(e.target.value),
       typed: () => this.setTempo(digits || bpm),
       key: (e) => {

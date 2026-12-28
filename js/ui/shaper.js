@@ -3,6 +3,7 @@
 import { chordNames, keyOf, nameNotes, sameChord, spellNote } from '../core/chords.js';
 import { saveChords } from '../core/storage.js';
 import { LAST_FRET, OPEN_STRINGS, cleanName, findBarre, otherShapes, reachOf, shapeOf } from '../core/shapes.js';
+import { selectAll } from './fields.js';
 
 // How many frets can be seen at a time.
 const FRETS = 5;
@@ -240,7 +241,7 @@ export const shaperPart = {
       barre: barre && `--at: ${barre.fret - low}; --from: ${barre.from}; --across: ${barre.to - barre.from}`,
       name: name ?? is.auto,
       auto: is.auto,
-      select: (e) => e.target.select(),
+      select: selectAll,
       rename: (e) => this.reshape({ name: e.target.value }),
       key: (e) => e.key === 'Enter' && this.keepShape(),
       words: this.wordsForShape(is),

@@ -57,6 +57,7 @@ const FILES = [
   'js/ui/capo.js?v=1',
   'js/ui/chord-book.js?v=1',
   'js/ui/dress.js?v=1',
+  'js/ui/fields.js?v=1',
   'js/ui/first.js?v=1',
   'js/ui/header.js?v=1',
   'js/ui/install.js?v=1',
