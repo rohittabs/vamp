@@ -381,7 +381,7 @@ describe('the app, with every kind of pattern', () => {
 async function measureNames(long) {
   const { PRESETS } = await import('/js/core/presets.js');
   const { ownPreset } = await import('/js/core/own.js');
-  const { boxOf, seen, nameOf, pairs, lettersOf, room, outside } = window.ruler;
+  const { boxOf, seen, nameOf, pairs, lettersOf, inkOf, room, outside } = window.ruler;
   const { screen } = window.vamp;
   const frame = room();
   const wrong = [];
@@ -422,6 +422,12 @@ async function measureNames(long) {
     screen.openSheet('');
   };
   const words = (selector, inside) => seen(selector, inside).map((el) => ({ name: nameOf(el), box: lettersOf(el) }));
+  // The big numbers stand close together, so only their ink counts.
+  const numbers = (inside) =>
+    seen('dt', inside).map((el) => {
+      const { left, right } = lettersOf(el);
+      return { name: nameOf(el), box: { left, right, ...inkOf(el) } };
+    });
   await look('patterns', (list) => seen('.pattern', list).flatMap((button) => pairs(words('.what b, .how', button))));
   // Twelve minutes of strums, chucks and ghosts.
   screen.setState({ played: { strokes: [1035, 3162, 480], minutes: 12 } });
@@ -429,7 +435,7 @@ async function measureNames(long) {
     screen.choose(preset);
     await look('after', (sheet) => [
       ...outside(seen('p, button', sheet), frame),
-      ...pairs(words('h2, p, dt, dd, button', sheet)),
+      ...pairs([...words('h2, p, dd, button', sheet), ...numbers(sheet)]),
       ...(sheet.scrollHeight > sheet.clientHeight + 1 ? ['it has to scroll'] : []),
     ]);
   }
