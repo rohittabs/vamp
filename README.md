@@ -110,7 +110,9 @@ npx playwright install chromium      # once
 npm run test:e2e                     # the app in a real browser, with Node.js 22 or newer
 ```
 
-GitHub runs all of them after every push.
+With `VAMP_BROWSER=firefox npm run test:e2e` they run in Firefox, and with `VAMP_BROWSER=webkit` in the engine of Safari. Both have to be installed once as well.
+
+GitHub runs all of them after every push: in the engines of Chrome, Firefox and Safari when this repository is public, and only in the one of Chrome while it is private, because the free minutes are counted there. **Actions**, **Tests**, **Run workflow** always takes all three.
 
 ## Browser support
 
