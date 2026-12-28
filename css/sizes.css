@@ -375,6 +375,17 @@
   .editing:is(.two-rows, .faders) .song { display: none; }
 }
 
+/* Half of a phone on its side, next to another app. The speed is a number here, and your instrument is in the window behind the last button. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 559px) {
+  .app { --tempo: 64px; }
+  .app .tempo .pill, .top .instrument, .app .dice, .second .hint { display: none; }
+  .app .kit button { font-size: 0; }
+  .app.editing .extra { grid-area: more; justify-self: start; }
+  .app .beside { position: static; }
+  .app.editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad)); }
+  .app.editing .slot { --y: calc(100% - 122px - var(--r) * 0.98); }
+}
+
 /* ------------------------------------------------------------------ what only fits on a large page */
 /* The picks next to the logo. */
 @media (max-width: 1429px), (max-height: 599px) {
@@ -502,6 +513,9 @@
 @media (min-aspect-ratio: 11 / 10) and (max-width: 660px) {
   .after .big { padding: 0 16px; font-size: 18px; }
   .app .after .pill { padding: 0 14px; font-size: 16px; }
+}
+@media (min-aspect-ratio: 11 / 10) and (max-width: 559px) {
+  .after dl { padding-top: 34px; }
 }
 
 /* ------------------------------------------------------------------ a mouse, and with it most likely a keyboard */

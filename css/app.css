@@ -120,7 +120,8 @@
    --pick-room: how high a pick may be here, --squeeze: how much of that is left when the page is too full, see squeeze() in js/ui/app.js,
    --pick-size, --count-size, --label: how high a pick, a count and a label are. */
 .strip { grid-area: strip; position: relative; display: flex; flex-wrap: wrap; --in-line: var(--slim); --lines: var(--slim-lines); --between: calc(var(--strip) * 0.022); --beat: calc(var(--strip) / var(--in-line) - var(--between)); --cell: calc(var(--beat) / var(--fine)); --pick-room: calc(3.2 * var(--ch) + 5.2 * var(--ch) / var(--lines)); --pick-size: calc(min(calc(var(--cell) * 1.3), var(--pick-room)) * var(--squeeze, 1)); --count-size: max(14px, calc(var(--pick-size) * 0.4)); --label: clamp(calc(14.5px - var(--labels) * 0.9px), calc(var(--pick-size) * 0.3), 20px); row-gap: calc(var(--pick-size) * 0.14); margin: min(1.9 * var(--ch), 20px) calc(var(--pad) - var(--between)) 0 var(--pad); }
-.beat { flex: 0 0 calc(100% / var(--in-line)); box-sizing: border-box; padding: 0 var(--between) var(--caption, 0px) 0; position: relative; }
+/* A hair less than its share, and a hair more for the counts. Firefox rounds up, and then the last one would fall into the next line. */
+.beat { flex: 0 0 calc(100% / var(--in-line) - 0.05px); min-width: 0; box-sizing: border-box; padding: 0 var(--between) var(--caption, 0px) 0; position: relative; }
 .line { display: flex; align-items: flex-start; }
 .app .step { flex: 0 0 calc(var(--beat) / var(--strokes)); min-width: 0; padding-bottom: calc(var(--count-size) * 1.18); text-align: left; }
 .step { position: relative; }
@@ -143,8 +144,8 @@
 .app .labels svg { display: block; flex: none; height: calc(var(--label) * 0.74); width: var(--cell); margin: calc(var(--label) * 0.13) 0; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* What you count, and what that is called. */
-.app .counts { position: absolute; left: 0; bottom: 0; width: var(--beat); display: flex; flex-wrap: wrap; pointer-events: none; font-family: var(--display); font-weight: 400; font-size: var(--count-size); line-height: 1.18; }
-.counts span { flex: 0 0 var(--cell); margin-right: calc(var(--beat) / var(--strokes) - var(--cell)); text-align: center; }
+.app .counts { position: absolute; left: 0; bottom: 0; width: calc(var(--beat) + 0.3px); display: flex; flex-wrap: wrap; pointer-events: none; font-family: var(--display); font-weight: 400; font-size: var(--count-size); line-height: 1.18; }
+.counts span { flex: 0 0 var(--cell); min-width: 0; margin-right: calc(var(--beat) / var(--strokes) - var(--cell)); text-align: center; }
 .counts .quiet { opacity: 0.78; }
 .app .kind { flex: 0 0 100%; margin: 0; font-family: var(--text); font-weight: 600; font-size: 12px; line-height: 15px; letter-spacing: 0; white-space: nowrap; text-align: center; }
 .app p.kind { box-sizing: border-box; padding-right: calc(100% - var(--beat)); display: flex; justify-content: center; margin-top: calc(var(--pick-size) * -0.14); }

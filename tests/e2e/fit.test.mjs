@@ -22,6 +22,7 @@ const SIZES = [
   [375, 667],
   [390, 664],
   [390, 844],
+  [430, 390],
   [430, 740],
   [430, 932],
   [568, 320],
@@ -97,7 +98,8 @@ function bringRuler() {
     range.selectNodeContents(el);
     return range.getBoundingClientRect();
   };
-  const cut = (el) => el.scrollWidth > el.clientWidth + 2;
+  // A word in the middle of a line has no width of its own.
+  const cut = (el) => el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline';
   // What the notch leaves of the page.
   const room = () => {
     const ruler = document.body.appendChild(document.createElement('div'));
@@ -214,6 +216,24 @@ async function measureApp(making) {
             0.5,
             5,
           ).forEach(say);
+        }
+
+        // Beats that share a line are equally wide, and all counts of a beat stand next to each other.
+        const beats = seen('.beat').map(boxOf);
+        const share = Math.min(
+          beats.length,
+          Math.round(boxOf(document.querySelector('.strip')).width / beats[0].width),
+        );
+        if (beats.filter((box) => Math.abs(box.top - beats[0].top) < 2).length !== share) {
+          say('a beat falls into the next line');
+        }
+        if (
+          seen('.counts').some((el) => {
+            const tops = [...el.querySelectorAll('span')].map((count) => boxOf(count).top);
+            return Math.max(...tops) - Math.min(...tops) > 2;
+          })
+        ) {
+          say('a count falls into the next line');
         }
 
         // The name and the picks, and the words under Play.
