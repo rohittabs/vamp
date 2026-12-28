@@ -6,8 +6,10 @@ import playwright from 'playwright';
 export const NAME = process.env.VAMP_BROWSER || 'chromium';
 
 const OPTIONS = {
+  // The letters are drawn as on many Linux computers, where they are the widest.
   chromium: {
     args: [
+      '--font-render-hinting=full',
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       '--ignore-gpu-blocklist',

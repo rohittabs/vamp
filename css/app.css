@@ -30,7 +30,7 @@
 /* Less, how much, more. */
 .row.stepper { gap: 0; border-radius: 27px; background: var(--soft); }
 .app .stepper .pill { background: none; font-size: 24px; }
-.stepper span { min-width: 58px; text-align: center; font-size: 16px; font-weight: 700; }
+.stepper span { min-width: 58px; text-align: center; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .row { display: flex; align-items: center; gap: 8px; }
 .icon-line { fill: none; stroke: currentColor; stroke-width: var(--pen, 2.4); stroke-linecap: round; stroke-linejoin: round; }
 .art { display: block; background: center / contain no-repeat; }

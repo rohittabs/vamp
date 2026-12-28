@@ -354,7 +354,7 @@ function bringSongs(songs) {
   };
 }
 
-async function measureSongs(songs) {
+async function measureSongs({ songs, smallest }) {
   const { boxOf, seen, nameOf, pairs, lettersOf, squeezed, cut, room, outside } = window.ruler;
   const { screen } = window.vamp;
   const frame = room();
@@ -378,7 +378,7 @@ async function measureSongs(songs) {
       ).forEach(say);
       squeezed(seen('.song button')).forEach(say);
       names.filter(cut).forEach((el) => say(`"${nameOf(el)}" is cut off`));
-      if (names.some((el) => parseFloat(getComputedStyle(el).fontSize) < 7)) {
+      if (names.some((el) => parseFloat(getComputedStyle(el).fontSize) < smallest)) {
         say('the names are too small');
       }
       const buttons = seen('.top button');
@@ -391,14 +391,32 @@ async function measureSongs(songs) {
 
 it('long names of chords stand next to each other', async () => {
   const wrong = [];
+  // On Linux, Firefox rounds the width of every letter to whole pixels. That makes names wider, and so they have to be smaller.
+  const smallest = NAME === 'firefox' ? 6 : 7;
   await each(ALL, async (size) => {
     const page = await open(size);
     await page.evaluate(bringSongs, SONGS);
-    const found = await page.evaluate(measureSongs, Object.keys(SONGS));
+    const found = await page.evaluate(measureSongs, { songs: Object.keys(SONGS), smallest });
     wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
     await page.context().close();
   });
   assert.deepEqual(wrong, []);
+});
+
+/* ---------- the letters ---------- */
+
+// Browsers give buttons and fields a way of their own to draw letters, so each of them has to be told, see css/base.css.
+it('every word asks for exact letters, on all three pages', async () => {
+  for (const path of ['', 'about.html', 'slides.html']) {
+    const page = await vamp.open({ path });
+    const found = await page.evaluate(() =>
+      [...document.querySelectorAll('.screen, .screen *')]
+        .filter((el) => getComputedStyle(el).textRendering.toLowerCase() !== 'geometricprecision')
+        .map((el) => `${el.tagName} ${el.getAttribute('class')}`),
+    );
+    assert.deepEqual([...found, ...page.errors], [], path);
+    await page.context().close();
+  }
 });
 
 /* ---------- the windows ---------- */
