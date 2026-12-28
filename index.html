@@ -288,7 +288,7 @@
   <!-- ==================== the pattern in hand -->
   <section if="side" class="side" aria-label="The pattern you are playing">
     <div class="row apart">
-      <h2 class="title" style="--fit: {{ side.fit }}">{{ side.name }}</h2>
+      <h2 class="title" ref="name">{{ side.name }}</h2>
       <button class="three" aria-label="Choose another pattern" @click="open.patterns"><span each="art in side.three" class="art" aria-hidden="true" style="background-image: {{ art }}"></span></button>
     </div>
     <div class="row apart second">

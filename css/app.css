@@ -89,9 +89,11 @@
 /* ------------------------------------------------------------------ the name of the pattern */
 .side { grid-area: name; position: relative; padding: 0 var(--pad); }
 .apart { justify-content: space-between; }
+/* Where the button stands next to it, a long name gives way. */
+.side > :first-child { min-width: 0; }
 .second { margin-top: 6px; gap: 14px; }
 .second .hint { flex: 1 1 0; min-height: 2.7em; display: flex; align-items: center; }
-/* --fit: how much smaller a long name is. */
+/* --fit: how much smaller a long name is, see fitName() in places.js. */
 .app .title { margin: 0; font-family: var(--display); font-weight: 400; font-size: calc(min(8.7 * var(--cw), 5.6 * var(--ch)) * var(--fit, 1)); line-height: 1.06; letter-spacing: -0.01em; }
 .app h2.title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0.04em 0 0.16em; margin: -0.04em 0 -0.16em; }
 .hint { margin: 0; font-size: max(15px, min(4.1 * var(--cw), 2.1 * var(--ch))); line-height: 1.35; white-space: normal; text-wrap: balance; }

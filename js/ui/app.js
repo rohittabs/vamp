@@ -20,7 +20,7 @@ import { headerPart } from './header.js';
 import { howToInstall, onOffer, takeOffer } from './install.js';
 import { keyboardPart } from './keyboard.js';
 import { makerPart } from './maker.js';
-import { boxesIn, fitNames, middleOf, setPercents } from './places.js';
+import { boxesIn, fitName, fitNames, middleOf, setPercents } from './places.js';
 import { shaperPart } from './shaper.js';
 import { toKeep } from './state.js';
 import { stripPart } from './strip.js';
@@ -79,13 +79,21 @@ export class App extends View {
     super.unmount();
   }
 
-  // Other chords in the first row can have longer names.
+  // Other chords in the first row can have longer names, and so can another pattern.
   flush() {
-    const { song } = this.refs;
-    const before = song && song.textContent;
+    const words = () => ['song', 'name'].map((ref) => this.refs[ref] && this.refs[ref].textContent);
+    const before = words();
     super.flush();
-    if (this.parts && song.textContent !== before) {
-      fitNames(song);
+    if (this.parts && words().join() !== before.join()) {
+      this.fitWords();
+    }
+  }
+
+  fitWords() {
+    const { song, name } = this.refs;
+    fitNames(song);
+    if (name) {
+      fitName(name);
     }
   }
 
@@ -102,7 +110,7 @@ export class App extends View {
     const { root, page, stage, slot, slotFront, top, tools, song, strip } = this.refs;
     const { inst, left, edit } = this.state;
     setPercents(root);
-    fitNames(song);
+    this.fitWords();
     this.squeeze();
     setPercents(root, stage);
     this.measure();
@@ -383,10 +391,8 @@ export class App extends View {
     const { list, id, pattern, draft, say } = this.state;
     const at = list.findIndex((l) => l.id === id);
     const near = (by) => list[(at + by + list.length) % list.length];
-    const long = preset.name.length;
     return {
       name: preset.name,
-      fit: long > 14 ? Math.max(0.58, 12.7 / long).toFixed(2) : 1,
       say: say || preset.hint,
       three: [near(-1), near(1), preset].map((l) => this.artOf(l)),
       word:

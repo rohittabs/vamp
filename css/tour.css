@@ -227,6 +227,12 @@
   .tour .round { width: 40px; }
   .tour .pill { min-height: 40px; }
 }
+@media (max-width: 319px) {
+  .facts dt { font-size: 18px; }
+  .facts div { padding: 9px 10px 11px; }
+  .song { gap: 5px; }
+  .chord { padding: 8px 2px 10px; font-size: 16.5px; }
+}
 
 /* Somebody with a mouse scrolls, and somebody with a finger swipes. */
 @media (hover: hover) and (pointer: fine) {

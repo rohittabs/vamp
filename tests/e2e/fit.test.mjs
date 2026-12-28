@@ -14,8 +14,11 @@ before(async () => {
 
 after(() => vamp.close());
 
-// The lowest ones are phones on their side, where the bars of the browser take a quarter of the height.
+// The narrowest ones are the outer screen of the first phone that opened like a book, and a phone whose browser makes every page a quarter
+// larger. The lowest ones are phones on their side, where the bars of the browser take a quarter of the height.
 const SIZES = [
+  [280, 585],
+  [288, 531],
   [320, 454],
   [320, 568],
   [360, 640],
@@ -371,6 +374,54 @@ describe('the app, with every kind of pattern', () => {
   }
 });
 
+/* ---------- the names of the patterns ---------- */
+
+// Chooses every pattern that comes with Vamp, and then some that somebody gave a long name.
+async function measureNames(long) {
+  const { PRESETS } = await import('/js/core/presets.js');
+  const { ownPreset } = await import('/js/core/own.js');
+  const { boxOf, seen, nameOf, pairs, lettersOf, room, outside } = window.ruler;
+  const { screen } = window.vamp;
+  const frame = room();
+  const wrong = [];
+  const own = long.map((name, i) =>
+    ownPreset({ ...PRESETS[i].pattern, id: `own${i}`, name, look: i, bpm: 80, capo: 0 }),
+  );
+  screen.setState({ list: [...PRESETS, ...own] });
+  for (const preset of screen.state.list) {
+    screen.choose(preset);
+    await window.run(0.02);
+    const say = (what) => wrong.push(`${preset.name}: ${what}`);
+    const page = document.querySelector('.page');
+    if (page.scrollWidth > page.clientWidth + 1) {
+      say(`too wide by ${page.scrollWidth - page.clientWidth}`);
+    }
+    const [name] = seen('.side .title');
+    if (lettersOf(name).width > boxOf(name).width + 0.1) {
+      say('it is cut off');
+    }
+    if (parseFloat(getComputedStyle(name).fontSize) < 11) {
+      say('its letters are too small');
+    }
+    const words = [name, ...seen('.side .hint')].map((el) => ({ name: nameOf(el), box: lettersOf(el) }));
+    const buttons = seen('.side button');
+    outside(buttons, frame).forEach(say);
+    pairs([...words, ...buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))]).forEach(say);
+  }
+  return wrong;
+}
+
+it('every pattern by its own name', async () => {
+  const wrong = [];
+  await each(ALL, async (size) => {
+    const page = await open(size);
+    const found = await page.evaluate(measureNames, ['Wonderful waltz in G', 'Mammoth boom chucka']);
+    wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
+    await page.context().close();
+  });
+  assert.deepEqual(wrong, []);
+});
+
 /* ---------- the chords ---------- */
 
 // Four chords that everybody plays, the longest names there are, a song with a number for the bar, and names that somebody made up.
@@ -647,6 +698,80 @@ it('the window after you stop', async () => {
       wrong.push(...found.map((what) => `${sizeOf(size)}, ${id}: ${what}`), ...page.errors);
       await page.context().close();
     }
+  });
+  assert.deepEqual(wrong, []);
+});
+
+/* ---------- for somebody who sees less ---------- */
+
+// Four times as large as usual, a page of 1280 by 1024 is only 320 by 256. Not everything has room there at once, but nothing stands over
+// the side, and everything can be reached.
+const LARGER = [
+  [320, 256],
+  [427, 240],
+].map(([width, height]) => ({ width, height, touch: false }));
+
+function measureReach(selector) {
+  const { boxOf, seen, nameOf, pairs } = window.ruler;
+  const part = document.querySelector(selector);
+  const buttons = seen('button, input', part).map((el) => ({ name: nameOf(el), box: boxOf(el) }));
+  const wrong = pairs(buttons);
+  if (part.scrollWidth > part.clientWidth + 1) {
+    wrong.push(`too wide by ${part.scrollWidth - part.clientWidth}`);
+  }
+  seen('button, input, h1, h2, p, dt, dd', part).forEach((el) => {
+    el.scrollIntoView({ block: 'nearest' });
+    const { left, right, top, bottom } = boxOf(el);
+    if (left < -1 || right > window.innerWidth + 1 || top < -1 || bottom > window.innerHeight + 1) {
+      wrong.push(`"${nameOf(el)}" cannot be reached`);
+    }
+  });
+  part.scrollTop = 0;
+  return wrong;
+}
+
+it('everything can be reached when a computer enlarges the page four times', async () => {
+  const wrong = [];
+  await each(LARGER, async (size) => {
+    const look = async (page, where, selector) => {
+      await page.run(0.3);
+      const found = await page.evaluate(measureReach, selector);
+      wrong.push(...found.map((what) => `${sizeOf(size)}, ${where}: ${what}`));
+    };
+    const first = await open({ ...size, settings: null });
+    for (const step of ['choose', 'touch', 'up', 'miss', 'ghost', 'oops', 'fine']) {
+      await first.evaluate((to) => window.vamp.screen.go(to), step);
+      await look(first, `the first minute, ${step}`, '.first');
+    }
+    const app = await open(size);
+    await look(app, 'the app', '.page');
+    for (const sheet of ['patterns', 'you', 'chords', 'capo', 'about']) {
+      await app.evaluate((name) => window.vamp.screen.openSheet(name), sheet);
+      await look(app, `the window ${sheet}`, '.sheet');
+    }
+    await app.evaluate(async () => {
+      const { screen } = window.vamp;
+      screen.openSheet('');
+      window.listen();
+      screen.playStop();
+      await window.run(75);
+      screen.playStop();
+    });
+    await look(app, 'after you stop', '.after');
+    for (const tool of ['strum', 'palm']) {
+      await app.evaluate((name) => {
+        const { screen } = window.vamp;
+        screen.openSheet('');
+        if (!screen.state.edit) {
+          screen.makeNew();
+        }
+        screen.takeTool(name);
+      }, tool);
+      await look(app, `making a pattern, ${tool}`, '.page');
+    }
+    wrong.push(...first.errors, ...app.errors);
+    await first.context().close();
+    await app.context().close();
   });
   assert.deepEqual(wrong, []);
 });
