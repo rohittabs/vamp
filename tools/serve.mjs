@@ -40,6 +40,8 @@ async function answer(req, res) {
     'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
     'Content-Length': body.length,
     'Cache-Control': 'no-cache',
+    // As on GitHub Pages. A frame without an address of its own needs it.
+    'Access-Control-Allow-Origin': '*',
   });
   res.end(req.method === 'HEAD' ? undefined : body);
 }

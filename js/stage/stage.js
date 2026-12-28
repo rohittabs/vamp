@@ -37,6 +37,8 @@ let skinImg = null;
 function skinPicture(done) {
   if (!skinImg) {
     skinImg = new Image();
+    // Otherwise the hand gets no skin where Vamp stands in a frame that has no address of its own.
+    skinImg.crossOrigin = 'anonymous';
     skinImg.src = new URL('../../assets/hand-skin.jpg', import.meta.url).href;
   }
   if (skinImg.complete && skinImg.naturalWidth) {

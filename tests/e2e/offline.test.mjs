@@ -211,4 +211,25 @@ describe('in other browsers', () => {
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
+
+  it('inside another website, in a frame without an address of its own, nothing is missing', async () => {
+    const context = await vamp.browser.newContext({ viewport: { width: 420, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    const body = '<iframe sandbox="allow-scripts" width="390" height="844" src="index.html"></iframe>';
+    await page.route('**/school.html', (route) => route.fulfill({ contentType: 'text/html', body }));
+    await page.goto(`${vamp.address}school.html`);
+    const [, frame] = page.frames();
+    await until(frame, () => window.vamp && window.vamp.screen);
+    assert.equal(await frame.evaluate(() => window.origin), 'null');
+    await frame.getByRole('button', { name: 'Guitar' }).first().click();
+    assert.equal(await hasRecordings(frame, 'guitar'), true);
+    // Without its skin, the hand would leave an error behind.
+    await until(frame, () =>
+      performance.getEntriesByType('resource').some(({ name }) => name.endsWith('hand-skin.jpg')),
+    );
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
 });
