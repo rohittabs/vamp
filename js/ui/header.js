@@ -112,12 +112,9 @@ export const headerPart = {
     const from = n > ROW ? at - (at % ROW) : 0;
     const seen = Array.from({ length: Math.min(ROW, n) }, (_, k) => (from + k) % n);
     const signs = seen.map((i) => chordSign(names[i]));
-    const letters = signs.reduce((sum, sign) => sum + sign.long * sign.row, 0);
     const lit = playing || picked ? at - from : -1;
     const beat = playing && bar >= 0 && now >= 0 ? pattern.beat[now] : picked ? pattern.beats : -1;
     return {
-      tight: Math.max(0.66, Math.min(1, (n > ROW ? 17 : 19) / letters)).toFixed(2),
-      snug: letters > 14 ? 0.7 : 1,
       chords: seen.map((i, k) => ({
         name: signs[k].text,
         cut: names[i].length > 6 ? 'cut' : '',
@@ -134,6 +131,7 @@ export const headerPart = {
         press: () => this.openSheet('chords', i),
       })),
       more: n > ROW ? (playing ? `${at + 1} of ${n}` : `${n} bars`) : '',
+      most: `${n} of ${n}`,
       capo,
       noCapo: !capo,
       capoLabel: capo ? `Capo on fret ${capo}. Move it` : 'Put a capo on',

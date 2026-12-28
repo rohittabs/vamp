@@ -270,14 +270,14 @@
     </div>
 
     <!-- The chords of the song, one for a bar, and the capo. -->
-    <div class="song" ref="song" role="group" aria-label="Chords and capo" style="--tight: {{ song.tight }}; --snug: {{ song.snug }}">
+    <div class="song" ref="song" role="group" aria-label="Chords and capo">
       <div class="chords">
         <button each="chord in song.chords" class="chord {{ chord.look }}" aria-label="{{ chord.label }}" aria-current="{{ chord.lit }}" @click="chord.press">
           <span class="chord-name {{ chord.cut }}" style="--in-row: {{ chord.inRow }}; --on-card: {{ chord.onCard }}">{{ chord.name }}</span>
           <span class="chart" aria-hidden="true" style="background-image: {{ chord.chart }}"></span>
           <span class="dots" aria-hidden="true"><i each="dot in chord.dots" class="{{ dot }}"></i></span>
         </button>
-        <span if="song.more" class="more" aria-hidden="true">{{ song.more }}</span>
+        <span if="song.more" class="more" data-most="{{ song.most }}" aria-hidden="true">{{ song.more }}</span>
       </div>
       <button class="pill capo" aria-label="{{ song.capoLabel }}" @click="open.capo">Capo<b if="song.capo">{{ song.capo }}</b><span if="song.noCapo" class="off">off</span></button>
     </div>

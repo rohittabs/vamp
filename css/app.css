@@ -56,10 +56,11 @@
 .eyes[data-front='true'] svg { transform: rotate(180deg); }
 
 /* ------------------------------------------------------------------ the chords and the capo */
-.song { order: 3; flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; }
+/* --beside: the room on each side of a chord's name. */
+.song { --beside: min(1.5 * var(--cw), 8px); order: 3; flex: 1 0 100%; min-width: 0; display: flex; gap: 8px; }
 .chords { flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 3px; border-radius: 24px; background: var(--soft); }
-/* --tight: how much smaller the names are when there is a lot to read. */
-.app .chord { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 min(1.5 * var(--cw), 8px); border-radius: 21px; font-family: var(--display); font-weight: 400; font-size: calc(min(19px, 4.8 * var(--cw)) * var(--tight, 1)); line-height: 1.15; white-space: nowrap; transition: background-color 0.12s, color 0.12s; }
+/* --tight: how much smaller the names are when they are too long for the row, see fitNames() in places.js. */
+.app .chord { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 var(--beside); border-radius: var(--bend, 21px); font-family: var(--display); font-weight: 400; font-size: calc(min(19px, 4.8 * var(--cw)) * var(--tight, 1)); line-height: 1.15; white-space: nowrap; transition: background-color 0.12s, color 0.12s; }
 .app .chord[aria-current='true'] { background: var(--fg); color: var(--body); }
 .app .chord.again { opacity: 0.45; }
 .chord-name { display: block; width: min-content; max-width: 100%; margin: 0 auto; white-space: normal; font-size: calc(1em * var(--in-row, 1)); line-height: 1.08; }
@@ -67,10 +68,17 @@
 /* The beats of a bar. */
 .dots { display: flex; justify-content: center; gap: 4px; height: 5px; margin-top: 3px; }
 .dots i { width: 5px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.32; transition: opacity 0.08s; }
+/* When it is that full, the room is for the names, also in the corners, and the dots take what is left. */
+.song.packed { --beside: min(1 * var(--cw), 6px); --bend: 12px; }
+.packed .chords { flex-grow: 1; }
+.packed .dots { width: 0; min-width: 100%; }
 .chord[aria-current='true'] .dots i { opacity: 0.38; }
 .chord[aria-current='true'] .dots i.on { opacity: 1; }
 .chart { display: none; background: center / contain no-repeat; }
+/* Which bar it is. It is always as wide as in the last bar, or the names would move when the tenth one comes. */
 .more { flex: none; min-width: 48px; box-sizing: border-box; padding: 0 9px 0 4px; font-size: 13.5px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.more::after { content: attr(data-most); display: block; height: 0; overflow: hidden; visibility: hidden; }
+.packed .more { padding: 0 5px 0 2px; }
 .app .capo { flex: none; display: flex; align-items: center; gap: 6px; }
 .capo b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1; }
 .off { display: none; }
@@ -98,11 +106,12 @@
 .app .colour { flex: none; width: 44px; height: 46px; background: center / contain no-repeat; }
 .app input.title { flex: 1 1 0; width: 0; min-width: 0; padding: 2px 0; border-bottom: 3px solid var(--soft); font-size: min(var(--name-size, 6.3 * var(--cw)), 40px); }
 .app .round.close { width: 44px; height: 44px; }
-.app .count { flex: 1 1 auto; border-radius: 27px; }
-.app .count button { flex: 1 1 auto; height: 52px; padding: 0 2px; border-radius: 24px; font-family: var(--display); font-weight: 400; font-size: min(17px, 4.05 * var(--cw)); line-height: 1.1; white-space: nowrap; letter-spacing: -0.012em; }
+/* No rounder than that, or the lowest letters would stand in the corners. */
+.app .count { flex: 1 1 auto; border-radius: 19px; }
+.app .count button { flex: 1 1 auto; height: 52px; padding: 0 2px; border-radius: 16px; font-family: var(--display); font-weight: 400; font-size: min(17px, 4.05 * var(--cw)); line-height: 1.1; white-space: nowrap; letter-spacing: -0.012em; }
 .count small { display: block; font-family: var(--text); font-weight: 600; font-size: 11.5px; line-height: 1.15; letter-spacing: 0; }
-.kit { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 20px; background: var(--soft); }
-.app .kit button { height: 50px; border-radius: 17px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 1.1; white-space: nowrap; }
+.kit { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 19px; background: var(--soft); }
+.app .kit button { height: 50px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; line-height: 1.1; white-space: nowrap; }
 .app .kit button[aria-pressed='true'] { background: var(--fg); color: var(--body); }
 .kit svg { display: block; height: 22px; width: 26px; overflow: visible; fill: currentColor; }
 .kit .icon-line { fill: none; }

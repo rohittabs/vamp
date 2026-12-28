@@ -58,7 +58,7 @@ export class Engine {
   /* ---------- the screen that is open ---------- */
 
   // place() says how big the page is and where the guitar goes: { w, h, cx, cy, R, front, roof }, see Stage.layout.
-  // watch: the parts of the page whose size moves the guitar.
+  // watch: the parts of the page whose size matters for that.
   // step(i, bar): the hand is at stroke i, and the bars are counted from the start. say(text), playing(yes or no).
   // lesson(name): only the first lesson has this. It hears what the hand does, and the strings wait until it says so.
   show(screen) {

@@ -193,29 +193,18 @@ export function sameChord(a, b) {
   );
 }
 
-// A name you made up can be long. It goes on two lines then, cut where they come out even, and gets smaller: row next to others, card on a card of its own. long: the letters on the longest line.
+// A name you made up can be long. It goes on two lines then, cut where they come out even, and gets smaller: row next to others, card on
+// a card of its own.
 export function chordSign(name) {
   const words = name.split(' ');
-  let best = null;
   const hard = '\u00a0';
   if (name.length > 6 && words.length > 1) {
-    for (let i = 1; i < words.length; i++) {
-      const a = words.slice(0, i).join(hard);
-      const b = words.slice(i).join(hard);
-      const long = Math.max(a.length, b.length);
-      if (!best || long < best.long) {
-        best = { text: `${a} ${b}`, long, row: 0.68, card: Math.min(0.82, 6.2 / long) };
-      }
-    }
+    const ways = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(hard), words.slice(i + 1).join(hard)]);
+    const long = (lines) => Math.max(...lines.map((line) => line.length));
+    const best = ways.reduce((a, b) => (long(b) < long(a) ? b : a));
+    return { text: best.join(' '), row: 0.68, card: Math.min(0.82, 6.2 / long(best)) };
   }
-  return (
-    best || {
-      text: words.join(hard),
-      long: name.length,
-      row: Math.min(1, 8 / name.length),
-      card: Math.min(1, 6.4 / name.length),
-    }
-  );
+  return { text: words.join(hard), row: Math.min(1, 8 / name.length), card: Math.min(1, 6.4 / name.length) };
 }
 
 export function spokenChord(name) {

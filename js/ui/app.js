@@ -18,7 +18,7 @@ import { headerPart } from './header.js';
 import { howToInstall, onOffer, takeOffer } from './install.js';
 import { keyboardPart } from './keyboard.js';
 import { makerPart } from './maker.js';
-import { boxesIn, middleOf, setPercents } from './places.js';
+import { boxesIn, fitNames, middleOf, setPercents } from './places.js';
 import { shaperPart } from './shaper.js';
 import { toKeep } from './state.js';
 import { stripPart } from './strip.js';
@@ -50,10 +50,10 @@ export class App extends View {
   /* ---------- the page and the guitar ---------- */
 
   mounted() {
-    const { root, stage } = this.refs;
+    const { root, stage, song } = this.refs;
     this.engine.show({
       place: () => this.place(),
-      watch: [stage],
+      watch: [stage, song],
       step: (now, bar) => {
         this.count(now, bar);
         this.setState({ now, bar });
@@ -77,6 +77,16 @@ export class App extends View {
     super.unmount();
   }
 
+  // Other chords in the first row can have longer names.
+  flush() {
+    const { song } = this.refs;
+    const before = song && song.textContent;
+    super.flush();
+    if (this.parts && song.textContent !== before) {
+      fitNames(song);
+    }
+  }
+
   // Everything that the engine has to know, see set() in engine.js.
   setup() {
     const { pattern, bpm, inst, capo, bare, mono, click, dark, front, left, tone } = this.state;
@@ -90,6 +100,7 @@ export class App extends View {
     const { root, page, stage, slot, slotFront, top, tools, song, strip } = this.refs;
     const { inst, left, edit } = this.state;
     setPercents(root);
+    fitNames(song);
     this.squeeze();
     setPercents(root, stage);
     this.measure();

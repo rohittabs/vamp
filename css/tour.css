@@ -42,16 +42,16 @@
 
 /* ------------------------------------------------------------------ the strokes of a pattern */
 /* --row: how many stand in a line, and --all: how many there are. two: room for two lines, tags: room for labels above them. */
-.strip { display: grid; grid-template-columns: repeat(var(--row), minmax(0, 1fr)); gap: 8px 0; max-width: calc(var(--row) * 66px); }
+.strip { display: grid; grid-template-columns: repeat(var(--row), minmax(0, 1fr)); gap: 8px 0; align-items: end; max-width: calc(var(--row) * 66px); }
 .strip.two { --pick-size: min(8.4 * var(--cw), 4 * var(--ch), 34px); min-height: calc(2.82 * var(--pick-size) + 58px); align-content: end; }
 .strip.tags { min-height: calc(1.41 * var(--pick-size) + 78px); align-content: end; }
-.tour .stroke { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-family: var(--display); font-weight: 400; font-size: 18px; line-height: 1.1; }
+.tour .stroke { position: relative; display: block; font-family: var(--display); font-weight: 400; font-size: 18px; line-height: 1.1; }
 .tour .stroke:disabled { cursor: default; }
-.stroke .pick { display: block; width: min(74%, var(--pick-size)); height: auto; overflow: visible; transform: scale(var(--loud)); transition: transform 0.09s; }
+.stroke .pick { display: block; width: min(74%, var(--pick-size)); height: auto; margin: 0 auto; overflow: visible; transform: scale(var(--loud)); transition: transform 0.09s; }
 .stroke[data-now] .pick { transform: scale(calc(var(--loud) * 1.2)); }
 .stroke[data-now] .body { stroke-width: 7; }
-.stroke b { margin-top: 5px; font: inherit; }
-.stroke span { margin-bottom: 3px; font: 700 11.5px/1.12 var(--text); text-align: center; white-space: pre-line; }
+.stroke b { display: block; margin-top: 5px; font: inherit; }
+.stroke span { display: flow-root; margin-bottom: 3px; font: 700 11.5px/1.12 var(--text); text-align: center; white-space: pre-line; }
 .stroke span svg { display: block; width: 13px; height: 9px; margin: 0 auto 1px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* The chords of a song. The one that sounds is dark, and so its picture is there in two colours. */

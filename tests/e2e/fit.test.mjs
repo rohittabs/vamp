@@ -110,6 +110,40 @@ function bringRuler() {
     range.selectNodeContents(el);
     return range.getBoundingClientRect();
   };
+  // Does a letter stand outside of a button with round corners, or in one of them? Older versions of Safari cut it off there.
+  const pen = document.createElement('canvas').getContext('2d');
+  const sticksOut = (button) => {
+    const box = boxOf(button);
+    const round = Math.min(parseFloat(getComputedStyle(button).borderTopLeftRadius), box.width / 2, box.height / 2);
+    if (!round) {
+      return false;
+    }
+    const away = (x, y) => {
+      const dx = Math.max(box.left + round - x, x - box.right + round, 0);
+      const dy = Math.max(box.top + round - y, y - box.bottom + round, 0);
+      return Math.hypot(dx, dy) - round;
+    };
+    const range = document.createRange();
+    const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(text.parentElement);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      for (let i = 0; i < text.length; i++) {
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const { left, top, width, height } = boxOf(range);
+        const ink = pen.measureText(text.data[i]);
+        const line = top + (height + ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) / 2;
+        const xs = [left - ink.actualBoundingBoxLeft, left + ink.actualBoundingBoxRight];
+        const ys = [line - ink.actualBoundingBoxAscent, line + ink.actualBoundingBoxDescent];
+        if (width && text.data[i].trim() && xs.some((x) => ys.some((y) => away(x, y) > 1))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
   // A word in the middle of a line has no width of its own.
   const cut = (el) => el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline';
   // What the notch leaves of the page.
@@ -133,7 +167,9 @@ function bringRuler() {
         );
       })
       .map((el) => `"${nameOf(el)}" leaves the page`);
-  window.ruler = { boxOf, seen, nameOf, shared, pairs, lettersOf, cut, room, outside };
+  const squeezed = (buttons) =>
+    buttons.filter(sticksOut).map((el) => `letters of "${nameOf(el)}" stand outside of their button`);
+  window.ruler = { boxOf, seen, nameOf, shared, pairs, lettersOf, squeezed, cut, room, outside };
 }
 
 async function open(options) {
@@ -148,7 +184,7 @@ async function open(options) {
 // Lays one pattern after the other on the strip, with and without labels, and measures. Gives back what is wrong.
 async function measureApp(making) {
   const { makePattern } = await import('/js/core/pattern.js');
-  const { boxOf, seen, nameOf, shared, pairs, lettersOf, room, outside } = window.ruler;
+  const { boxOf, seen, nameOf, shared, pairs, lettersOf, squeezed, room, outside } = window.ruler;
   const { screen, engine } = window.vamp;
   const { stage } = engine;
   const frame = room();
@@ -213,6 +249,9 @@ async function measureApp(making) {
           page.scrollTop = 0;
         }
         pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
+        if (pattern === 'eighths') {
+          squeezed(buttons).forEach(say);
+        }
         if (Math.min(...strokes.map((el) => boxOf(el).width)) < 8.5) {
           say('the picks are too small');
         }
@@ -295,59 +334,146 @@ describe('the app, with every kind of pattern', () => {
   }
 });
 
+/* ---------- the chords ---------- */
+
+// Four chords that everybody plays, the longest names there are, a song with a number for the bar, and names that somebody made up.
+const SONGS = {
+  'easy chords': 'G Em7 Cadd9 Dsus4',
+  'long names': 'Bbmaj7 Ebmaj7 Abmaj7 Dbmaj7',
+  'twelve bars': 'F#m7 C#maj7 G#sus4 Dm7 Bb Eb7 Abmaj7 Dbmaj7 G6 A9 Fdim Caug',
+  'own names': ['Wonderwallll', 'My own G', 'Sunny D', 'Em7', 'High and low'],
+};
+
+function bringSongs(songs) {
+  window.chordsOf = async (name) => {
+    const { readChords } = await import('/js/core/chords.js');
+    const shape = { inst: 'guitar', shape: [3, 2, 0, 0, 3, 3] };
+    return typeof songs[name] === 'string'
+      ? readChords(songs[name])
+      : songs[name].map((word) => ({ root: 7, kind: '', own: { name: word, ...shape } }));
+  };
+}
+
+async function measureSongs(songs) {
+  const { boxOf, seen, nameOf, pairs, lettersOf, squeezed, cut, room, outside } = window.ruler;
+  const { screen } = window.vamp;
+  const frame = room();
+  const wrong = [];
+  screen.setCapo(5);
+  await window.run(0.1);
+  for (const making of [false, true]) {
+    if (making) {
+      screen.makeNew();
+      await window.run(0.1);
+    }
+    for (const song of songs) {
+      screen.setSong(await window.chordsOf(song));
+      await window.run(0.1);
+      const say = (what) => wrong.push(`${song}${making ? ', while you make a pattern' : ''}: ${what}`);
+      const names = seen('.chord-name');
+      pairs(
+        [...names, ...seen('.more')].map((el) => ({ name: nameOf(el), box: lettersOf(el) })),
+        -2,
+        5,
+      ).forEach(say);
+      squeezed(seen('.song button')).forEach(say);
+      names.filter(cut).forEach((el) => say(`"${nameOf(el)}" is cut off`));
+      if (names.some((el) => parseFloat(getComputedStyle(el).fontSize) < 7)) {
+        say('the names are too small');
+      }
+      const buttons = seen('.top button');
+      outside(buttons, frame).forEach(say);
+      pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
+    }
+  }
+  return wrong;
+}
+
+it('long names of chords stand next to each other', async () => {
+  const wrong = [];
+  await each(ALL, async (size) => {
+    const page = await open(size);
+    await page.evaluate(bringSongs, SONGS);
+    const found = await page.evaluate(measureSongs, Object.keys(SONGS));
+    wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
+    await page.context().close();
+  });
+  assert.deepEqual(wrong, []);
+});
+
 /* ---------- the windows ---------- */
 
-async function measureWindows() {
-  const { boxOf, seen, nameOf, pairs, cut, room } = window.ruler;
+// Every window, and the ones about chords once more with songs that need a lot of room.
+const WINDOWS_TO_OPEN = [
+  ...['guitar', 'ukulele'].flatMap((inst) =>
+    [false, true].map((left) => ({
+      inst,
+      left,
+      names: ['patterns', 'you', 'keys', 'about', 'capo', 'chords', 'shape'],
+    })),
+  ),
+  ...['twelve bars', 'own names'].map((song) => ({
+    inst: 'guitar',
+    left: false,
+    song,
+    names: ['capo', 'chords', 'shape'],
+  })),
+];
+
+async function measureWindows(rounds) {
+  const { boxOf, seen, nameOf, pairs, squeezed, cut, room } = window.ruler;
   const { screen } = window.vamp;
   const wrong = [];
   const frame = room();
-  for (const inst of ['guitar', 'ukulele']) {
+  for (const { inst, left, song, names } of rounds) {
     screen.setInstrument(inst);
-    for (const left of [false, true]) {
-      screen.setHand(left, screen.state.tone);
-      for (const name of ['patterns', 'you', 'keys', 'about', 'capo', 'chords', 'shape']) {
-        screen.openSheet(name === 'shape' ? 'chords' : name);
-        await window.run(0.1);
-        const press = async (word) => {
-          const button = seen('.sheet button').find((el) => el.textContent.trim() === word);
-          if (button) {
-            button.click();
-            await window.run(0.1);
-          }
-        };
-        if (name === 'shape') {
-          await press('Change the shape');
+    screen.setHand(left, screen.state.tone);
+    await window.run(0.1);
+    if (song) {
+      screen.setSong(await window.chordsOf(song));
+      await window.run(0.1);
+    }
+    for (const name of names) {
+      screen.openSheet(name === 'shape' ? 'chords' : name);
+      await window.run(0.1);
+      const press = async (word) => {
+        const button = seen('.sheet button').find((el) => el.textContent.trim() === word);
+        if (button) {
+          button.click();
+          await window.run(0.1);
         }
-        const [sheet] = seen('.sheet');
-        const say = (what) => wrong.push(`${name}, ${inst}${left ? ', left-handed' : ''}: ${what}`);
-        const box = boxOf(sheet);
-        if (
-          box.left < frame.left - 1 ||
-          box.right > frame.right + 1 ||
-          box.top < frame.top - 1 ||
-          box.bottom > window.innerHeight + 1
-        ) {
-          say(`leaves the page: ${[box.left, box.top, box.right, box.bottom].map(Math.round)}`);
-        }
-        if (cut(sheet)) {
-          say(`too wide by ${sheet.scrollWidth - sheet.clientWidth}`);
-        }
-        const buttons = seen('button, input, a', sheet);
-        buttons
-          .filter((el) => !el.matches('.fret, input') && cut(el))
-          .forEach((el) => say(`"${nameOf(el)}" is cut off`));
-        pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
-        // To the very end: the last line must not hide behind the edge of a phone.
-        sheet.scrollTop = 99999;
-        const last = Math.max(...seen('*', sheet).map((el) => boxOf(el).bottom));
-        if (last > frame.bottom + 1 && last > box.bottom - 4) {
-          say('the end of it lies under the edge');
-        }
-        await press('Cancel');
-        screen.openSheet('');
-        await window.run(0.1);
+      };
+      if (name === 'shape') {
+        await press('Change the shape');
       }
+      const [sheet] = seen('.sheet');
+      const say = (what) =>
+        wrong.push(`${name}, ${inst}${left ? ', left-handed' : ''}${song ? `, ${song}` : ''}: ${what}`);
+      const box = boxOf(sheet);
+      if (
+        box.left < frame.left - 1 ||
+        box.right > frame.right + 1 ||
+        box.top < frame.top - 1 ||
+        box.bottom > window.innerHeight + 1
+      ) {
+        say(`leaves the page: ${[box.left, box.top, box.right, box.bottom].map(Math.round)}`);
+      }
+      if (cut(sheet)) {
+        say(`too wide by ${sheet.scrollWidth - sheet.clientWidth}`);
+      }
+      const buttons = seen('button, input, a', sheet);
+      buttons.filter((el) => !el.matches('.fret, input') && cut(el)).forEach((el) => say(`"${nameOf(el)}" is cut off`));
+      pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
+      squeezed(seen('button', sheet)).forEach(say);
+      // To the very end: the last line must not hide behind the edge of a phone.
+      sheet.scrollTop = 99999;
+      const last = Math.max(...seen('*', sheet).map((el) => boxOf(el).bottom));
+      if (last > frame.bottom + 1 && last > box.bottom - 4) {
+        say('the end of it lies under the edge');
+      }
+      await press('Cancel');
+      screen.openSheet('');
+      await window.run(0.1);
     }
   }
   return wrong;
@@ -357,7 +483,8 @@ it('all windows, for right and left hands, on a guitar and a ukulele', async () 
   const wrong = [];
   await each(ALL, async (size) => {
     const page = await open(size);
-    const found = await page.evaluate(measureWindows);
+    await page.evaluate(bringSongs, SONGS);
+    const found = await page.evaluate(measureWindows, WINDOWS_TO_OPEN);
     wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
     await page.context().close();
   });
