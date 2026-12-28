@@ -383,6 +383,10 @@ async function measureSongs({ songs, smallest }) {
       }
       const buttons = seen('.top button');
       outside(buttons, frame).forEach(say);
+      const edge = window.innerWidth - parseFloat(getComputedStyle(document.querySelector('.top')).paddingRight);
+      if (buttons.some((el) => boxOf(el).right > edge + 1)) {
+        say('the top row is too long');
+      }
       pairs(buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))).forEach(say);
     }
   }

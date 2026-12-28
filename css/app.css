@@ -47,8 +47,9 @@
 /* The width is here as well, because an older Firefox does not notice when the logo in the button gets another one. */
 .top h1 { --tall: clamp(30px, min(6.2 * var(--ch), 10 * var(--cw)), 60px); flex: none; width: calc(var(--tall) * 2.919); margin: 0; line-height: 0; }
 .top h1 button { width: 100%; line-height: 0; }
-.picks { gap: min(0.35 * var(--cw), 8px); margin-left: min(1.6 * var(--cw), 40px); }
-.picks button { flex: none; width: min(46px, 2.78 * var(--cw)); height: 54px; display: flex; align-items: center; justify-content: center; transition: transform 0.25s; }
+/* They become smaller where the row would be too long. */
+.picks { min-width: 0; gap: min(0.35 * var(--cw), 8px); margin-left: min(1.6 * var(--cw), 40px); }
+.picks button { flex: 0 1 auto; width: min(46px, 2.78 * var(--cw)); min-width: 0; height: 54px; display: flex; align-items: center; justify-content: center; transition: transform 0.25s; }
 .picks button[aria-pressed='true'] { transform: translateY(7px) scale(1.16) rotate(-6deg); }
 .picks .art { width: 96%; height: 96%; }
 .tools { margin-left: auto; display: flex; gap: inherit; order: 2; }
