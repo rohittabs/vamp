@@ -241,7 +241,7 @@
     <div class="tools" ref="tools">
       <div class="seg instrument" role="group" aria-label="Your instrument">
         <button aria-label="Guitar" aria-pressed="{{ top.guitar }}" @click="top.takeGuitar">Guitar</button>
-        <button aria-label="Ukulele" aria-pressed="{{ top.ukulele }}" @click="top.takeUkulele"><span class="long">Ukulele</span><span class="short">Uke</span></button>
+        <button aria-pressed="{{ top.ukulele }}" @click="top.takeUkulele"><span class="long">Ukulele</span><span class="short">Uke</span></button>
       </div>
       <div class="seg with" role="group" aria-label="What you strum with">
         <button aria-label="With a pick" title="With a pick (F)" aria-pressed="{{ top.pick }}" @click="top.takePick">
@@ -316,7 +316,7 @@
     <div class="row kit-row">
       <div class="kit" role="group" aria-label="What a tap on a pick does">
         <button aria-label="Strum, chuck or ghost" aria-pressed="{{ maker.is.strum }}" @click="maker.take.strum"><svg viewBox="-14 -12 28 24" aria-hidden="true"><use href="#pick" transform="scale(.23)"/></svg>Strum</button>
-        <button aria-label="Down or up" aria-pressed="{{ maker.is.turn }}" @click="maker.take.turn"><svg class="icon-line" viewBox="-14 -12 28 24" style="--pen: 3" aria-hidden="true"><path d="M-6-9V9M-11 4l5 5 5-5M6 9V-9M1-4l5-5 5 5"/></svg><span><span class="short">Turn</span><span class="long">Down / up</span></span></button>
+        <button aria-label="Turn down or up" aria-pressed="{{ maker.is.turn }}" @click="maker.take.turn"><svg class="icon-line" viewBox="-14 -12 28 24" style="--pen: 3" aria-hidden="true"><path d="M-6-9V9M-11 4l5 5 5-5M6 9V-9M1-4l5-5 5 5"/></svg><span><span class="short">Turn</span><span class="long">Down / up</span></span></button>
         <button aria-label="Accent" aria-pressed="{{ maker.is.accent }}" @click="maker.take.accent"><svg class="icon-line" viewBox="-14 -12 28 24" style="--pen: 3.4" aria-hidden="true"><path d="M-9-7L9 0-9 7"/></svg>Accent</button>
         <button aria-label="Palm mute" aria-pressed="{{ maker.is.palm }}" @click="maker.take.palm"><svg viewBox="-14 -12 28 24" aria-hidden="true"><text x="0" y="5" text-anchor="middle">P.M.</text></svg><span>Palm<span class="long"> mute</span></span></button>
         <button aria-label="Bass, middle or treble strings" aria-pressed="{{ maker.is.part }}" @click="maker.take.part"><svg viewBox="-14 -12 28 24" aria-hidden="true"><use href="#bass" transform="translate(-11.5 0) scale(.34)"/><use href="#middle" transform="translate(1.2 0) scale(.333)"/><use href="#treble" transform="translate(12.5 0) scale(.333)"/></svg>Strings</button>

@@ -82,6 +82,9 @@ async function sees(page, wanted, about) {
 }
 
 for (const [width, height] of SIZES) {
+  // A phone has room for the short name only.
+  const ukulele = width < 700 ? 'Uke' : 'Ukulele';
+
   describe(`your chords on ${width} x ${height}`, () => {
     it('are changed with a tap', async () => {
       const page = await open({ width, height });
@@ -176,7 +179,7 @@ for (const [width, height] of SIZES) {
       assert.equal(await capo.locator('b').textContent(), '9');
 
       // A ukulele is shorter.
-      await page.press('Ukulele');
+      await page.press(ukulele);
       await sees(page, { capo: 7, row: 'Bb|F|Gm|Eb' });
       await capo.click();
       assert.equal(await page.locator('.fret').count(), 8);
@@ -377,7 +380,7 @@ for (const [width, height] of SIZES) {
       await sees(page, { row: 'Mine|D' }, 'and back where it was it is yours again');
       await page.press('Done');
 
-      await page.press('Ukulele');
+      await page.press(ukulele);
       await sees(page, { row: 'G|D', shapes: '0232 2220' }, 'a ukulele has shapes of its own');
       await page.chord(0);
       await page.press('Change the shape');

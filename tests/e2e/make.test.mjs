@@ -164,7 +164,7 @@ for (const [width, height] of SIZES) {
     it('can be turned, cleared and made up, also while it plays', async () => {
       const page = await open({ width, height });
       await page.press('Make your own');
-      await page.press('Down or up');
+      await page.press('Turn down or up');
       await page.tap(1);
       await sees(page, { dirs: '00010101', steps: '10110111' });
       await page.press('Strum, chuck or ghost');
@@ -363,7 +363,7 @@ describe('what a stroke can be', () => {
         await number(6).fill(typed);
         await number(6).press('Enter');
       }
-      await page.press('Down or up');
+      await page.press('Turn down or up');
       await page.tap(6);
       assert.equal(await spoken(6), '4, up strum, accent, palm mute 80, bass strings, brush 30, volume 95');
       assert.equal((await labels(page))[6], '> brush bass P.M.');
