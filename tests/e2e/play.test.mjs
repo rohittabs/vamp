@@ -296,7 +296,16 @@ describe('the hand', () => {
       assert.deepEqual(await strums(), ['down']);
       await page.hand.go(0.9, -0.9);
       assert.deepEqual(await strums(), ['up']);
-      await page.hand.go(-0.9, 0);
+      await page.hand.letGo();
+      await page.run(0.6);
+      for (const frames of [1, 2, 4, 8]) {
+        await page.hand.flick(-0.9, 0.9, frames);
+        assert.deepEqual(await strums(), ['down'], `a quick one in ${frames} frames`);
+        assert.equal(await page.locator('.hint').first().textContent(), 'That was a strum. Now bring it back.');
+      }
+      await page.hand.take(-0.9);
+      await page.hand.go(-0.9, 0.9);
+      await page.hand.go(0.9, 0);
       await page.hand.letGo();
       await page.run(1.2);
       assert.match(await page.locator('.hint').first().textContent(), /^It fell in/);

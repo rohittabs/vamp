@@ -18,7 +18,7 @@ export class Engine {
     this.screen = { place: () => ({ w: 0, h: 0 }) };
     this.seen = true;
     this.caught = 0;
-    this.run = [];
+    this.run = 0;
     this.inst = 'guitar';
     this.chordList = readChords('G');
     this.capoAt = 0;
@@ -160,21 +160,21 @@ export class Engine {
     this.step(i, bar);
   }
 
-  // Your finger pulled string i.
+  // Your finger pulled string i. In a quick strum one frame catches several strings: they still sound one after the other.
   plucked(i, power, dir, rings) {
     if (this.player.mode !== 'hold') {
       return;
     }
-    if (rings) {
-      this.sound.play(
-        i,
-        undefined,
-        power,
-        dir > 0 ? -1 : 1,
-        this.stage.song[this.stage.bar % this.stage.song.length][i],
-      );
+    const { sound, stage } = this;
+    if (this.last !== this.flash) {
+      this.flash = this.last;
+      this.nth = 0;
     }
-    this.felt(i, dir);
+    if (rings && sound.ctx) {
+      const note = stage.song[stage.bar % stage.song.length][i];
+      sound.play(i, sound.ctx.currentTime + this.nth++ * 0.005, power, dir > 0 ? -1 : 1, note);
+    }
+    this.felt(dir);
   }
 
   fellIn() {
@@ -211,6 +211,9 @@ export class Engine {
     }
     if (this.stroke) {
       this.striking(t);
+    }
+    if (this.behind) {
+      this.following(t);
     }
     if (this.idle && t > this.idle) {
       this.idle = 0;
@@ -465,7 +468,7 @@ export class Engine {
     s.target = { x: s.hand.x, y: s.hand.y };
     this.held = true;
     this.caught = 0;
-    this.side = 0;
+    this.anew();
     this.step(-1, s.bar);
     if (was) {
       this.playing(false);
@@ -490,13 +493,24 @@ export class Engine {
       return;
     }
     this.held = false;
-    const near = Math.abs(this.stage.hand.y) < this.stage.A * 0.9;
+    const near = Math.abs(this.stage.target.y) < this.stage.A * 0.9;
     if (this.slip || (!this.screen.lesson && this.caught > 5 && !this.dropped && near && !this.bare)) {
       return this.drop();
     }
-    this.park();
+    this.behind = this.last;
     if (!this.screen.lesson) {
       this.idle = this.last + 3500;
+    }
+  }
+
+  // The hand is always a little behind your finger. After a quick flick it goes on to where the finger left it, through every string on the way, and only then back to its place.
+  following(t) {
+    const { hand, target, A } = this.stage;
+    if (this.held || this.act || this.player.mode !== 'hold') {
+      this.behind = 0;
+    } else if (Math.abs(target.y - hand.y) < A * 0.05 || t - this.behind > 300) {
+      this.behind = 0;
+      this.park();
     }
   }
 
@@ -543,28 +557,44 @@ export class Engine {
     this.tell('out');
   }
 
-  // A few strings in a row, all the same way, is a strum.
-  felt(i, dir) {
+  // A few strings in a row, all the same way, is a strum. Somebody who is careful may need more than one touch for them.
+  felt(dir) {
     this.caught++;
     if (this.way !== dir) {
       this.way = dir;
-      this.run = [];
+      this.run = 0;
     }
-    this.run.push(i);
-    if (this.run.length !== this.stage.inst.feel[dir > 0 ? 0 : 1]) {
+    this.run++;
+    if (this.run !== this.enough()) {
       return;
     }
     this.say(dir > 0 ? 'That was a strum. Now bring it back.' : 'And that was an up strum. Easy.');
     this.tell(dir > 0 ? 'down' : 'up');
   }
 
+  enough() {
+    return this.stage.inst.feel[this.way > 0 ? 0 : 1];
+  }
+
+  // The hand sets off again. The last strum has been counted, and this can be another one, also the same way.
+  anew() {
+    if (this.run >= this.enough()) {
+      this.run = 0;
+    }
+    this.side = this.sideNow();
+  }
+
+  // Next to the thick string this is 1, past the thin one -1, and over the strings 0.
+  sideNow() {
+    const { hand, inst } = this.stage;
+    return hand.y < -inst.edge ? 1 : hand.y > inst.edge ? -1 : 0;
+  }
+
   // For the lesson: the hand went past every string without a sound.
   crossed() {
-    const s = this.stage;
-    const edge = s.inst.edge;
-    const side = s.hand.y < -edge ? 1 : s.hand.y > edge ? -1 : 0;
+    const side = this.sideNow();
     if (side && side !== this.side) {
-      if (this.side === 1 && s.ghost > 0.6) {
+      if (this.side === 1 && this.stage.ghost > 0.6) {
         this.tell('miss');
       }
       this.side = side;
@@ -580,7 +610,7 @@ export class Engine {
     this.player.hold();
     this.stage.ghostTo = this.miss ? 1 : 0;
     this.act = { from: this.stage.hand.y, to: -to * this.stage.A * EDGE, t: this.last || performance.now() };
-    this.side = 0;
+    this.anew();
   }
 
   acting(t) {

@@ -142,6 +142,18 @@ async function handOn(page, touch) {
       }
       await page.run(0.25);
     },
+    // A quick one: after so many frames the finger is gone again.
+    flick: async (from, to, frames = 3) => {
+      const [x, y0] = await placeOf(from);
+      const [, y1] = await placeOf(to);
+      await finger.press(x, y0);
+      for (let i = 1; i <= frames; i++) {
+        await finger.move(x, y0 + ((y1 - y0) * i) / frames);
+        await page.run(i < frames ? 1 / 60 : 0);
+      }
+      await finger.lift();
+      await page.run(0.6);
+    },
     letGo: () => finger.lift(),
     tap: async (y) => {
       await finger.press(...(await placeOf(y)));

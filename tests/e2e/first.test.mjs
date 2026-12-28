@@ -151,6 +151,47 @@ it('the guitar says hello when you choose it, and the ukulele too', async () => 
   assert.deepEqual(page.errors, []);
 });
 
+it('after that hello your own strum counts, however quick it is, and so does "Show me"', async () => {
+  for (const [button, all] of [
+    [/^Ukulele/, 4],
+    [/^Guitar/, 6],
+  ]) {
+    const helloFrom = async () => {
+      const page = await firstVisit();
+      await page.press(button);
+      await until(page, () => window.vamp.engine.stage.mode !== 'rest');
+      await page.run(1.6);
+      await page.press('This one');
+      await page.run(1);
+      await strings(page);
+      return page;
+    };
+    const shown = await helloFrom();
+    await shown.press('Show me');
+    await shown.run(1);
+    assert.equal(await headline(shown), 'That was a strum.');
+    await shown.context().close();
+
+    for (const frames of [1, 3, 12]) {
+      const page = await helloFrom();
+      await page.hand.flick(-0.9, 0.9, frames);
+      assert.equal(await headline(page), 'That was a strum.', `${all} strings in ${frames} frames`);
+      const notes = await page.evaluate(() => window.heard.map((x) => [x.string, x.at]));
+      assert.equal(await strings(page), all, `all of them sound, in ${frames} frames`);
+      assert.ok(
+        notes.every(([, at], i) => !i || at > notes[i - 1][1] + 0.004),
+        'one after the other',
+      );
+      await page.hand.flick(0.9, -0.9, frames);
+      assert.equal(await headline(page), 'Now miss on purpose.');
+      await page.hand.flick(-0.9, 0.9, frames);
+      assert.equal(await headline(page), 'That was a ghost.');
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  }
+});
+
 it('it can be done again, and then everything is as it was', async () => {
   const settings = {
     id: 'shuffle',
