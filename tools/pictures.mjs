@@ -104,7 +104,7 @@ async function drawSocialPreview(browser, address) {
   await page.setContent(`<!doctype html>
     <link rel="stylesheet" href="/css/fonts.css">
     <style>
-      body { margin: 0; background: ${DAY.sky}; color: ${DAY.letters} }
+      body { margin: 0; background: ${DAY.sky}; color: ${DAY.letters}; text-rendering: geometricPrecision }
       canvas { position: absolute; inset: 0 }
       div { position: absolute; left: 60px; bottom: 50px }
       svg { display: block; width: 420px }

@@ -6,13 +6,13 @@ import playwright from 'playwright';
 export const NAME = process.env.VAMP_BROWSER || 'chromium';
 
 const OPTIONS = {
+  // SwiftShader stands in for the graphics card, but only for the guitar: the rest of the page is drawn several times faster without it.
   // The letters are drawn as on many Linux computers, where they are the widest.
   chromium: {
     args: [
-      '--font-render-hinting=full',
-      '--use-angle=swiftshader',
+      '--use-angle=swiftshader-webgl',
       '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
+      '--font-render-hinting=full',
       '--autoplay-policy=no-user-gesture-required',
     ],
   },
