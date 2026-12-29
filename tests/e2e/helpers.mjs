@@ -200,8 +200,13 @@ async function handOn(page, touch) {
 
 /* ---------- a page ---------- */
 
-// What Safari's engine says of files that were still on their way when a test went to the next page. Nothing is wrong then: every file comes from the same address.
-const LEFT_BEHIND = /^Fetch API cannot load .* due to access control checks/;
+// What browsers say although nothing is wrong. The first one is about files that were still on their way when a test went to the next page:
+// Safari's engine blames their address, and yet all of them come from the same one. The second one: a new size of the page has changed the size
+// of something else as well, and the page hears of that one frame later.
+const HARMLESS = [
+  /^Fetch API cannot load .* due to access control checks/,
+  /^ResizeObserver loop completed with undelivered notifications/,
+];
 
 // settings: how the app was left the last time. With null it is the very first visit. stored: more that the browser remembers.
 // edges: what the notch and the line at the bottom of a phone take away, only in Chromium. touch: a finger instead of a mouse. calm: somebody has asked for less movement. real: the clock and the sound card of the computer.
@@ -228,7 +233,7 @@ async function open(browser, address, options) {
   }
   const page = await context.newPage();
   page.errors = [];
-  const note = (text) => LEFT_BEHIND.test(text) || page.errors.push(text);
+  const note = (text) => HARMLESS.some((harmless) => harmless.test(text)) || page.errors.push(text);
   page.on('pageerror', (e) => note(e.stack || String(e)));
   page.on('console', (m) => m.type() === 'error' && note(m.text()));
   if (real) {
