@@ -58,6 +58,15 @@ export function ownPreset(o) {
   };
 }
 
+// A name that nothing in this list has yet: My pattern, My pattern 2, and so on.
+export function freeName(list, name) {
+  let free = name;
+  for (let n = 2; list.some((l) => l.name === free); n++) {
+    free = `${name} ${n}`;
+  }
+  return free;
+}
+
 // A whole pattern in one small picture, for lists: picks for strums, crosses for chucks, empty picks for ghosts.
 export function miniPicture(p, colour) {
   let x = 0;

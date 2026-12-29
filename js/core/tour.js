@@ -288,6 +288,18 @@ export const TOUR = {
       strip: true,
     },
     {
+      name: 'Share it',
+      cap: 'Share it',
+      head: 'Send it to a student.',
+      s: { level: 'both' },
+      steps: [
+        'Choose a pattern, or make your own. Set its chords and its speed.',
+        'Press Share. Send the link, or copy it into a message.',
+        'Your student opens it and presses Play. Keep it, and it is in their list too.',
+        'The whole pattern is in the link. Nothing is uploaded, and nobody needs an account.',
+      ],
+    },
+    {
       name: 'Every stroke',
       cap: 'Every stroke',
       head: 'Everything a stroke can be.',
@@ -423,7 +435,7 @@ export const TOUR = {
       steps: [
         'If you clear the data of your browser, the patterns you made are gone too.',
         'Safari does that by itself after a week without Vamp. An app on the home screen keeps them.',
-        'Every browser and every device keeps its own patterns.',
+        'Every browser and every device keeps its own patterns. Send yourself a link to take one along.',
         'The first visit loads the sounds, about 2 MB. After that they are there.',
         'On a device without 3D you see a drawing of the guitar. Everything else is the same.',
       ],

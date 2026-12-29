@@ -33,11 +33,13 @@ export function recall(saved, patterns = [], chords = []) {
     bar: 0,
     picked: false,
     // A pattern that is being made: { id, name, look }. draft: one that was changed and not saved. It stays in your hands until you pick another one.
+    // sent: somebody else has made it, see share.js.
     edit: null,
     draft: draft && {
       id: patterns.some((l) => l.id === draft.id) ? draft.id : null,
       name: String(draft.name || NAME).slice(0, 20),
       look: PRESETS[+draft.look] ? +draft.look : 0,
+      sent: draft.sent === true,
     },
     // The tool that is chosen, the stroke that the keys write (keyed: somebody uses them), and a number that is being typed: { i, text }. sure: Delete was pressed once.
     tool: 'strum',

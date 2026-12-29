@@ -1,6 +1,6 @@
 // The app: what it knows, and how that reaches the page, the guitar and the memory of this device.
 // Every part of the page has a file of its own, with what its buttons do and the values for its markup in index.html:
-// header.js, strip.js, maker.js, chord-book.js, shaper.js, capo.js, after.js, and keyboard.js for the keys.
+// header.js, strip.js, maker.js, share.js, chord-book.js, shaper.js, capo.js, after.js, and keyboard.js for the keys.
 
 import { packChords, readChords } from '../core/chords.js';
 import { INSTRUMENTS } from '../core/instruments.js';
@@ -22,6 +22,7 @@ import { keyboardPart } from './keyboard.js';
 import { makerPart } from './maker.js';
 import { boxesIn, fitName, fitNames, middleOf, setPercents } from './places.js';
 import { shaperPart } from './shaper.js';
+import { sharePart } from './share.js';
 import { toKeep } from './state.js';
 import { stripPart } from './strip.js';
 import { View } from './view.js';
@@ -44,7 +45,7 @@ export class App extends View {
     this.praised = new Set(); // the patterns that somebody has played for a while, see after.js
     this.onKey = this.onKey.bind(this);
     this.open = Object.fromEntries(
-      ['patterns', 'you', 'keys', 'about', 'chords', 'capo'].map((name) => [name, () => this.openSheet(name)]),
+      ['patterns', 'you', 'keys', 'about', 'chords', 'capo', 'share'].map((name) => [name, () => this.openSheet(name)]),
     );
     this.dress();
   }
@@ -64,6 +65,8 @@ export class App extends View {
       playing: (playing) => this.played(playing),
     });
     this.engine.set(this.setup());
+    // That can say something as well, but what there is to say at the beginning is more important.
+    this.setState({ say: this.state.say });
     // From now on the app opens instead of the first minute.
     this.keep();
     // The window about Vamp has a button for the home screen as soon as the browser offers it.
@@ -75,6 +78,9 @@ export class App extends View {
 
   unmount() {
     clearTimeout(this.soon);
+    if (this.state.playing) {
+      this.engine.stop();
+    }
     ['keydown', 'keyup', 'pointerdown'].forEach((type) => window.removeEventListener(type, this.onKey, true));
     super.unmount();
   }
@@ -382,23 +388,34 @@ export class App extends View {
       chords: only('chords', () => (shaping ? null : this.chordValues())),
       shape: only('chords', () => (shaping ? this.shapeValues() : null)),
       capo: only('capo', () => this.capoValues()),
+      share: only('share', () => this.shareValues()),
       after: only('after', () => this.afterValues()),
     };
   }
 
   // The name of the pattern, and the buttons next to it.
   sideValues(preset) {
-    const { list, id, pattern, draft, say } = this.state;
+    const { list, id, say } = this.state;
     const at = list.findIndex((l) => l.id === id);
     const near = (by) => list[(at + by + list.length) % list.length];
     return {
       name: preset.name,
       say: say || preset.hint,
       three: [near(-1), near(1), preset].map((l) => this.artOf(l)),
-      word:
-        draft || !samePattern(pattern, preset.pattern) ? 'Keep this one' : preset.own ? 'Change it' : 'Make your own',
+      word: this.wordForMake(preset),
       make: () => this.makeFromThis(),
     };
+  }
+
+  wordForMake(preset) {
+    const { pattern, draft } = this.state;
+    if (draft && draft.sent) {
+      return 'Keep it';
+    }
+    if (draft || !samePattern(pattern, preset.pattern)) {
+      return 'Keep this one';
+    }
+    return preset.own ? 'Change it' : 'Make your own';
   }
 
   goValues() {
@@ -479,5 +496,6 @@ Object.assign(
   chordBookPart,
   shaperPart,
   capoPart,
+  sharePart,
   afterPart,
 );

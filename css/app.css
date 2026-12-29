@@ -102,6 +102,9 @@
 .three .art:nth-child(1) { left: 0; top: 4px; transform: rotate(-16deg); }
 .three .art:nth-child(2) { left: 38px; top: 4px; transform: rotate(16deg); }
 .three .art:nth-child(3) { left: 19px; top: 0; }
+.second > button { flex: none; }
+.app .share { margin-inline-start: -6px; gap: 6px; font-weight: 700; font-size: 16px; }
+.share .text { display: none; }
 .app .make-own { flex: none; display: flex; align-items: center; gap: 8px; }
 .make-own .plus { fill: none; stroke: var(--body); stroke-width: 9; stroke-linecap: round; }
 

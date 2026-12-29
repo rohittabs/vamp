@@ -150,7 +150,7 @@ test('the beats of a pattern always find a place', () => {
 
 test('the tour and the list of keys are complete', () => {
   assert.equal(TOUR.slides.length, 14);
-  assert.equal(TOUR.about.length, 23);
+  assert.equal(TOUR.about.length, 24);
   const ids = PRESETS.map((l) => l.id);
   for (const page of [...TOUR.slides, ...TOUR.about]) {
     assert.ok(page.head, `a page without a headline: ${JSON.stringify(page).slice(0, 80)}`);

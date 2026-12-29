@@ -24,6 +24,7 @@ No account, no ads, no tracking. What you make stays on your own device.
 - **Nothing is wrong.** When the hand goes past the strings and nothing sounds, that is a ghost. When it lands on them and stops them, that is a chuck. Both belong to the rhythm.
 - **Thirteen patterns.** From four slow downs to 32nd notes. Every pattern has its own pick and its own colour.
 - **Make your own.** Two to six beats, and every beat counted its own way: 8ths, triplets, 16ths, 32nds, with swing or without. Give it a name, and it keeps its speed, its chords and its capo.
+- **Share it.** Every pattern can become a short link. Send it to a student, and Vamp opens with your strokes, your chords, your capo and your speed. The pattern is in the link itself, so nothing is uploaded.
 - **Every stroke.** Accent, palm mute from light to heavy, brush from a little to a lot, only the bass, middle or treble strings, and a volume of its own. When they come together, each one gets its label above the pick.
 - **Pick or fingers.** Down with the nails of the middle and ring finger, up with the nail of the thumb. The hand shows you how.
 - **Guitar or ukulele.** The strings, the chord shapes, the sound and the capo all change with it.
@@ -64,7 +65,15 @@ Every beat of a bar can have its own.
 | <kbd>N</kbd> | Lights off or on |
 | <kbd>B</kbd> | Black and white |
 
-Press <kbd>?</kbd> in the app to see all of them, also the ones for writing a pattern.
+Press <kbd>?</kbd> in the app to see all of them, also the ones that open a window and the ones for writing a pattern.
+
+## Send a pattern to a student
+
+1. Choose a pattern or make your own. Set the chords, the capo and the speed the way your student should hear them.
+2. Press **Share**, the arrow next to the name. Then press **Send it**, or **Copy the link** and paste it into a message.
+3. Your student opens the link and presses **Play**. **Keep it** puts the pattern into their own list.
+
+The link always opens what you sent. If you change your pattern later, send a new link. On an iPhone it opens in the browser, also when Vamp is on the home screen.
 
 ## Put it on your home screen
 

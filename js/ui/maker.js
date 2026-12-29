@@ -1,6 +1,7 @@
 // Making a pattern: how the maker opens and closes, saving and deleting, and its buttons. The strokes themselves are in strip.js.
 
 import {
+  WAYS,
   changePattern,
   countOf,
   countingOf,
@@ -13,13 +14,10 @@ import {
   strokeWords,
   surprisePattern,
 } from '../core/pattern.js';
-import { TOOLS } from '../core/own.js';
+import { TOOLS, freeName } from '../core/own.js';
 import { PRESETS } from '../core/presets.js';
 import { savePatterns } from '../core/storage.js';
 import { NAME } from './state.js';
-
-// The ways to count a beat.
-const COUNTS = [2, 3, 4, 6, 8];
 
 // What the maker looks like when it opens.
 const OPEN = { draft: null, tool: 'strum', sure: false, sheet: '', say: '', cursor: 0, keyed: false };
@@ -39,9 +37,13 @@ export const makerPart = {
     this.make(this.newEdit(), makePattern({ per: 2, beats: 4, steps: [1, 0, 1, 0, 1, 0, 1, 0] }));
   },
 
-  // The button below the name. It goes on with a pattern that is not saved, changes your own, or begins with the strokes of this one.
+  // The button below the name. It keeps a pattern that somebody sent, goes on with one that is not saved, changes your own, or begins with
+  // the strokes of this one.
   makeFromThis() {
     const { pattern, draft } = this.state;
+    if (draft && draft.sent) {
+      return this.save();
+    }
     if (draft) {
       this.beginToWrite();
       return this.show({ ...OPEN, edit: draft });
@@ -54,11 +56,7 @@ export const makerPart = {
   newEdit() {
     const { list } = this.state;
     const { theme } = this.preset();
-    let name = NAME;
-    for (let n = 2; list.some((l) => l.name === name); n++) {
-      name = `${NAME} ${n}`;
-    }
-    return { id: null, name, look: PRESETS.findIndex((l) => l.theme === theme) };
+    return { id: null, name: freeName(list, NAME), look: PRESETS.findIndex((l) => l.theme === theme) };
   },
 
   beginToWrite() {
@@ -79,11 +77,13 @@ export const makerPart = {
 
   /* ---------- keep it, or not ---------- */
 
+  // The one that is being made, or one that somebody sent. That one never takes the place of another one with the same name.
   save() {
-    const { list, edit } = this.state;
+    const { list, edit, draft } = this.state;
     const own = this.preset();
-    own.id = edit.id || `own${Date.now().toString(36)}`;
-    own.name = own.name.trim() || NAME;
+    const name = own.name.trim() || NAME;
+    own.id = (edit || draft).id || `own${Date.now().toString(36)}`;
+    own.name = edit ? name : freeName(list, name);
     const mine = list.filter((l) => l.own);
     const at = mine.findIndex((l) => l.id === own.id);
     mine.splice(at < 0 ? mine.length : at, 1, own);
@@ -133,7 +133,7 @@ export const makerPart = {
       recolour: () => this.show({ edit: { ...edit, look: (edit.look + 1) % PRESETS.length } }),
       close: () => this.leave(),
       save: () => this.save(),
-      counts: COUNTS.map((per) => {
+      counts: WAYS.map((per) => {
         const [head, middle, tail] = noteNameOf(per, p.swing);
         const word = countingOf(per, p.swing);
         return {

@@ -10,9 +10,12 @@ const WORDS = {
   8: ['', 'o', 'e', 'o', '+', 'o', 'a', 'o'],
 };
 
-const FEWEST = 2;
+// The ways to cut a beat, and how many beats a bar can have.
+export const WAYS = [2, 3, 4, 6, 8];
 
-const MOST = 6;
+export const FEWEST = 2;
+
+export const MOST = 6;
 
 // With swing the + of a 1 + falls on the L of a triplet, and that is what you say: "1 L". Sixteenths that swing are still counted 1 e + a.
 const LATE = { 2: ['', 'L'] };

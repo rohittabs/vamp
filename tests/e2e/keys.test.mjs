@@ -419,6 +419,7 @@ it('the keys above are all keys of the list', async () => {
     'Hand and look: B. Black and white',
     'Open, and close again: P. All patterns',
     'Open, and close again: E. Make your own pattern, or change it',
+    'Open, and close again: S. Share this pattern',
     'Open, and close again: C. Chords',
     'Open, and close again: K. Capo',
     'Open, and close again: A. About Vamp',

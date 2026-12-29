@@ -126,6 +126,14 @@
 .map > div { display: flex; flex-direction: column; align-items: center; font-family: var(--display); font-size: 20px; line-height: 1.45; white-space: nowrap; }
 .map > div:first-child { align-items: flex-start; font-family: inherit; font-size: 16px; line-height: 29px; margin-right: 4px; }
 
+/* ------------------------------------------------------------------ a link for somebody else */
+.send p { margin: 4px 8px 10px; font-size: 16px; line-height: 1.4; }
+.send .lead b { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.15; overflow-wrap: break-word; }
+.app .send .write { box-sizing: border-box; width: 100%; font-family: inherit; font-weight: 600; font-size: 16px; text-overflow: ellipsis; }
+.send .row { flex-wrap: wrap; padding: 12px 0 4px; }
+.app .send .big { flex: 1 1 auto; height: 54px; padding: 0 22px; color: var(--paper); font-size: 20px; }
+.app .send .note { min-height: 1.4em; margin-bottom: 0; }
+
 /* ------------------------------------------------------------------ after you stop */
 /* On a phone this one takes the whole page, also the edge above it. */
 .after { --edge: 24px; top: calc(-1 * env(safe-area-inset-top, 0px)); max-height: none; padding: calc(min(3 * var(--ch), 25px) + env(safe-area-inset-top, 0px)) var(--edge) calc(min(4.4 * var(--ch), 37px) + var(--safe-bottom)); border-radius: 0; background: var(--body); display: flex; flex-direction: column; gap: min(3 * var(--ch), 25px); }

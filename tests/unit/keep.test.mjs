@@ -104,7 +104,7 @@ test('the app opens the way it was left', () => {
     dark: true,
     mono: true,
     click: false,
-    draft: { id: MINE.id, name: 'Rainy day', look: 4 },
+    draft: { id: MINE.id, name: 'Rainy day', look: 4, sent: true },
   };
   const song = readChords('C Am F');
   const back = recall(JSON.parse(JSON.stringify(toKeep(left, song, {}))), [MINE], []);

@@ -31,6 +31,7 @@ export const SHORTCUTS = [
     items: [
       [['P'], 'All patterns'],
       [['E'], 'Make your own pattern, or change it'],
+      [['S'], 'Share this pattern'],
       [['C'], 'Chords'],
       [['K'], 'Capo'],
       [['A'], 'About Vamp'],

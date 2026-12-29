@@ -28,6 +28,11 @@
   .stepper span { min-width: 50px; font-size: 15px; }
   .app .kit button { font-size: 10.5px; }
 }
+/* The words below the name need the room more than the small pick in the button does. */
+@media (max-width: 399px) {
+  .make-own svg { display: none; }
+  .second { gap: 10px; }
+}
 @media (max-width: 374px) {
   .app .chord-book .face { width: min(158px, 100 * var(--cw) - 208px); height: 112px; }
   .app .count button { padding: 0 1px; }
@@ -124,9 +129,9 @@
   .go { padding-top: 5px; padding-bottom: 6px; }
   .strip { --pick-room: calc(2.7 * var(--ch) + 5 * var(--ch) / var(--lines)); }
   .second .hint { display: none; }
-  /* With labels the button stands next to the name, where the picks are otherwise. */
+  /* With labels the button stands next to the name, where the picks are otherwise, and Share is only in the window behind the last button. */
   .marked .side { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .marked .three { display: none; }
+  .marked .three, .app.marked .share { display: none; }
   .marked .second { margin-top: 0; }
   .marked .strip { --pick-room: calc(2.5 * var(--ch) + 4.6 * var(--ch) / var(--lines)); }
   .app.marked .title { font-size: calc(min(5 * var(--ch), 5.8 * var(--cw)) * var(--fit, 1)); white-space: nowrap; }
@@ -470,10 +475,10 @@
   .editing:is(.two-rows, .faders) .song { display: none; }
 }
 
-/* Half of a phone on its side, next to another app. The speed is a number here, and your instrument is in the window behind the last button. */
+/* Half of a phone on its side, next to another app. The speed is a number here, and your instrument and Share are in the window behind the last button. */
 @media (min-aspect-ratio: 11 / 10) and (max-width: 559px) {
   .app { --tempo: 64px; }
-  .app .tempo .pill, .top .instrument, .app .dice, .second .hint { display: none; }
+  .app .tempo .pill, .top .instrument, .app .dice, .app .share, .second .hint { display: none; }
   .apart, .app.marked .side { gap: 10px; }
   .app.marked .title { font-size: calc(4.6 * var(--cw) * var(--fit, 1)); }
   .app .kit button { font-size: 0; }
@@ -677,6 +682,12 @@
 }
 @media (hover: hover) and (pointer: fine) and (min-aspect-ratio: 11 / 10) and (max-width: 1199px) {
   .app .tools .for-keys { display: none; }
+}
+
+/* A word next to the arrow of Share. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .app .share { width: auto; padding: 0 16px 0 12px; }
+  .share .text { display: inline; }
 }
 
 /* ------------------------------------------------------------------ labels above the picks */

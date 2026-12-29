@@ -155,6 +155,7 @@ export const keyboardPart = {
     return {
       p: open('patterns'),
       e: () => this.makeFromThis(),
+      s: open('share'),
       ArrowLeft: () => this.chooseNext(-1),
       ArrowRight: () => this.chooseNext(1),
     }[key];

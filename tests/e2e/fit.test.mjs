@@ -378,7 +378,7 @@ describe('the app, with every kind of pattern', () => {
 /* ---------- the names of the patterns ---------- */
 
 // Chooses every pattern that comes with Vamp, and then some that somebody gave a long name.
-async function measureNames(long) {
+async function measureNames([long, SAYS]) {
   const { PRESETS } = await import('/js/core/presets.js');
   const { ownPreset } = await import('/js/core/own.js');
   const { boxOf, seen, nameOf, pairs, lettersOf, inkOf, room, outside } = window.ruler;
@@ -409,6 +409,14 @@ async function measureNames(long) {
     outside(buttons, frame).forEach(say);
     pairs([...words, ...buttons.map((el) => ({ name: nameOf(el), box: boxOf(el) }))]).forEach(say);
   }
+  // What Vamp says about a link takes the place of the words below the name.
+  for (const say of SAYS) {
+    screen.setState({ say });
+    await window.run(0.02);
+    const words = seen('.side .title, .side .hint').map((el) => ({ name: nameOf(el), box: lettersOf(el) }));
+    const buttons = seen('.side button, .step').map((el) => ({ name: nameOf(el), box: boxOf(el) }));
+    pairs([...words, ...buttons]).forEach((what) => wrong.push(`"${say}": ${what}`));
+  }
   // In the list of patterns a long name stands next to the speed, and after you stop it is a part of what you read.
   const look = async (sheet, inside) => {
     screen.openSheet(sheet);
@@ -433,6 +441,7 @@ async function measureNames(long) {
   screen.setState({ played: { strokes: [1035, 3162, 480], minutes: 12 } });
   for (const preset of own) {
     screen.choose(preset);
+    await look('share', (sheet) => pairs(words('h2, p, button', sheet)));
     await look('after', (sheet) => [
       ...outside(seen('p, button', sheet), frame),
       ...pairs([...words('h2, p, dd, button', sheet), ...numbers(sheet)]),
@@ -442,11 +451,18 @@ async function measureNames(long) {
   return wrong;
 }
 
+const LONG_NAMES = ['Wonderful waltz in G', 'Supercalifragilistic'];
+
+const SAYS = [
+  'A piece of that link is missing. Ask for a new one.',
+  'Sent to you, with its chords and its speed. Yours is in the list now.',
+];
+
 it('every pattern by its own name', async () => {
   const wrong = [];
   await each(ALL, async (size) => {
     const page = await open(size);
-    const found = await page.evaluate(measureNames, ['Wonderful waltz in G', 'Supercalifragilistic']);
+    const found = await page.evaluate(measureNames, [LONG_NAMES, SAYS]);
     wrong.push(...found.map((what) => `${sizeOf(size)}, ${what}`), ...page.errors);
     await page.context().close();
   });
@@ -550,14 +566,14 @@ const WINDOWS_TO_OPEN = [
     [false, true].map((left) => ({
       inst,
       left,
-      names: ['patterns', 'you', 'keys', 'about', 'capo', 'chords', 'shape'],
+      names: ['patterns', 'you', 'keys', 'about', 'capo', 'chords', 'shape', 'share'],
     })),
   ),
   ...['twelve bars', 'own names'].map((song) => ({
     inst: 'guitar',
     left: false,
     song,
-    names: ['capo', 'chords', 'shape'],
+    names: ['capo', 'chords', 'shape', 'share'],
   })),
 ];
 
