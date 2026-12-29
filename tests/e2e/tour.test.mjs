@@ -139,7 +139,8 @@ const arrived = (page, i) =>
     (to) => {
       const { screen } = window.vamp;
       const { pages } = screen.refs;
-      return screen.state.page === to && Math.abs(pages.scrollTop - screen.at().offsetTop) < 3;
+      const there = screen.state.page === to && Math.abs(pages.scrollTop - screen.at().offsetTop) < 3;
+      return there && screen.heading === undefined;
     },
     i,
   );
