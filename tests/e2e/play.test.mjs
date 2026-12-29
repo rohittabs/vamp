@@ -351,6 +351,43 @@ describe('the hand', () => {
     }
   });
 
+  // An iPhone that saves its battery shows only 30 pictures a second, whatever there is to draw.
+  it('the picture has fewer pixels where drawing takes long, but not on every slow screen', async () => {
+    for (const [flat, ...cases] of [
+      // How long the graphics card needs for one picture with all of its pixels, in milliseconds. And how much of the sharpness is left.
+      [false, [4, 1], [20, Math.sqrt(10 / 20)], [200, 0.4], [4, 1]],
+      // Without 3D nobody knows how long it takes.
+      [true, [4, 0.4]],
+    ]) {
+      const page = await vamp.open({ scale: 2.5, flat });
+      await page.evaluate(() => {
+        const { stage } = window.vamp.engine;
+        const clock = performance.now;
+        let spent = 0;
+        performance.now = () => clock() + spent;
+        if (stage.gl) {
+          stage.gl.readPixels = () => {
+            spent += window.takes * stage.thrift ** 2;
+          };
+        }
+        window.hertz = 30;
+        window.listen();
+      });
+      await page.press('Play');
+      for (const [takes, left] of cases) {
+        await page.evaluate((to) => Object.assign(window, { takes: to }), takes);
+        await page.run(30);
+        const is = await page.evaluate(() => {
+          const { stage } = window.vamp.engine;
+          return stage.canvas.width / stage.W / window.devicePixelRatio;
+        });
+        assert.ok(Math.abs(is - left) < 0.02, `${takes} ms${flat ? ' in 2D' : ''}: ${is} instead of ${left}`);
+      }
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
   it('with less movement, and on a device without 3D, everything still plays', async () => {
     for (const options of [
       { calm: true },

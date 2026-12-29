@@ -8,7 +8,7 @@ import { PRESETS, SKIN_TONES } from '../core/presets.js';
 import { WINDOW, drawing } from './drawing.js';
 import { drawing2d } from './drawing-2d.js';
 import { getHand } from './hand.js';
-import { DEG, PI, camera, ease, mix, multiply, rgb, rotation } from './math.js';
+import { DEG, PI, camera, clamp, ease, mix, multiply, rgb, rotation } from './math.js';
 import { STRUM, motion } from './motion.js';
 import { pickMesh } from './pick-mesh.js';
 import { HOLE } from './places.js';
@@ -52,6 +52,9 @@ function skinPicture(done) {
 
 const GLIDES = ['cx', 'cy', 'R', 'tilt', 'under', 'aside'];
 
+// So long drawing one picture may take, in milliseconds. Then every screen can show 60 of them a second.
+const GOOD_TIME = 10;
+
 export class Stage {
   // keep: the picture stays on the canvas, so that somebody can take a copy of it.
   constructor(canvas, { keep = false } = {}) {
@@ -59,7 +62,10 @@ export class Stage {
     this.W = 300;
     this.H = 300;
     this.dpr = 1;
-    this.thrift = 1;
+    this.thrift = 1; // less than 1: so much of the sharpness is left, see pace()
+    this.slow = 0;
+    this.pause = 0;
+    this.times = null;
     this.capo = 0;
     this.song = null;
     this.bar = 0;
@@ -524,16 +530,42 @@ export class Stage {
     this.fresh = true;
   }
 
-  // If frames come slowly, draw fewer pixels rather than fewer frames.
+  // Where drawing takes too long, fewer pixels are better than fewer pictures. But pictures can also come slowly for another reason: an
+  // iPhone that saves its battery shows only 30 of them a second, whatever there is to draw. So five are timed before anything changes.
+  // When there is time again, the pixels come back.
   pace(dt) {
-    if (dt <= 0 || dt > 0.2) {
+    if (dt <= 0 || dt > 1) {
       return;
     }
-    this.slow = (this.slow || 0) * 0.96 + (dt > 0.024 ? 0.04 : 0);
-    if (this.slow > 0.6 && this.thrift > 0.5) {
-      this.thrift *= 0.8;
+    this.slow = this.slow * 0.96 + (dt > 0.024 ? 0.04 : 0);
+    this.pause -= 1;
+    if (this.times && this.times.length === 5) {
+      const best = clamp(this.thrift * Math.sqrt(GOOD_TIME / Math.min(...this.times)), 0.4, 1);
+      const change = best / this.thrift;
+      this.times = null;
       this.slow = 0;
-      this.layout(this.W, this.H, this.to0.cx, this.to0.cy, this.to0.R, this.askDpr, this.to1);
+      this.pause = 300;
+      if (change < 0.9 || change > 1.25) {
+        this.pause = 0;
+        this.thrift = best;
+        this.layout(this.W, this.H, this.to0.cx, this.to0.cy, this.to0.R, this.askDpr, this.to1);
+      }
+    } else if (!this.times && this.pause <= 0 && (this.slow > 0.6 || this.thrift < 1)) {
+      this.times = [];
+    }
+  }
+
+  // Draws one picture, and times it when pace() wants to know. Reading a point of it waits until the graphics card has finished. In 2D
+  // that would make everything after it slower, so there it counts as a little too long.
+  show() {
+    const { gl } = this;
+    const began = performance.now();
+    this.draw();
+    if (this.times && gl) {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    }
+    if (this.times) {
+      this.times.push(gl ? performance.now() - began : 1.6 * GOOD_TIME);
     }
   }
 

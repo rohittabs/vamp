@@ -284,6 +284,6 @@ export class Player {
       this.stage.linear = undefined;
     }
     this.stage.advance(dt, e);
-    this.stage.draw();
+    this.stage.show();
   }
 }
