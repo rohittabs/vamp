@@ -8,9 +8,6 @@ import { hz, pluck, random } from './pluck.js';
 import { fetchSounds, keepSounds, unpackSounds } from './recordings.js';
 import { space } from './space.js';
 
-// Words that are further apart than this, in seconds, do not run into each other.
-const APART = 0.4;
-
 // Up to 0.8 nothing changes, and it never becomes more than 1.
 function rounded(x) {
   const far = Math.abs(x);
@@ -29,7 +26,6 @@ export class Sound {
     this.ringing = [];
     this.short = []; // what ends by itself: chucks, muted strings and words
     this.word = null; // what the voice says at the moment
-    this.said = {}; // how it said each word the last time
     this.song = [];
   }
 
@@ -524,49 +520,16 @@ export class Sound {
     return this.kind === 'voice' && !!this.banks.voice && !!this.banks.voice.ready;
   }
 
-  // Says a stroke: 'down', 'up' or 'chuck', with the vowel on the beat. after: the word that follows, and room: how much time there is until
-  // then. Without them nobody knows what comes next. strong: the first word of a beat, and place: where in the bar it is.
-  // In real speech every word runs into the next one. So the voice has said each of them between every two others, strong and soft, from slow to
-  // fast, and here comes the one that was said between the same words and about as quickly. There are two of each, and they take turns.
-  say({ word, after, room = 9, strong = true, place = 0.3 }, at, power) {
-    const since = at - (this.word ? this.word.at : -9);
-    const before = since > 0.05 && since < APART ? this.word.what[0] : '-';
-    const next = after && room < APART ? after[0] : '-';
-    let o;
-    let least = Infinity;
-    this.banks.voice.more.forEach((c) => {
-      if (c.what !== word) {
-        return;
-      }
-      const pace = parseInt(c.which.slice(1), 10) / 1000;
-      const first = c.which[0];
-      const last = c.which.slice(-1);
-      const cost =
-        (first === before ? 0 : first === '*' ? 0.3 : first === '-' || before === '-' ? 2 : 1) +
-        (last === next ? 0 : 1.5) +
-        (pace > room ? 12 * (pace / room - 1) : last === '-' ? 0 : 3 * (Math.min(room, APART) / pace - 1)) +
-        (c.which.includes('!') === strong ? 0 : 0.8) +
-        (c === this.said[word] ? 0.5 : 0);
-      if (cost < least) {
-        least = cost;
-        o = c;
-      }
-    });
-    this.said[word] = o;
-    // The melody of a bar: it falls a little from the first word to the last, and an accent is higher. In cents.
-    const wish = 60 - 140 * place + 300 * Math.max(0, power - 0.85) + (Math.random() - 0.5) * 30;
-    const rate = Math.max(0.955, Math.min(1.05, Math.pow(2, wish / 1200)));
-    // What lies in between is softer, and the faster somebody speaks, the more.
-    const calm = Math.max(0, Math.min(1, (Math.min(room, since) - 0.2) / 0.2));
-    const soft = strong ? 1 : Math.pow(10, (-8 + 4 * calm) / 20);
-    const lead = o.lead / rate;
-    at = Math.max(at, this.ctx.currentTime + lead);
+  // Says a stroke: 'down', 'up' or 'chuck', with the vowel on the beat. room: how much time there is until the next word. Every word is there
+  // in a short, a middle and a long way, and the longest one that fits sounds most like somebody who counts for you.
+  say({ word, room = 0.3 }, at, power) {
+    const o = this.take(this.banks.voice, word, room > 0.42 ? 2 : room > 0.25 ? 1 : 0);
+    at = Math.max(at, this.ctx.currentTime + o.lead);
     // nobody says two words at once
     if (this.word) {
-      this.word.g.gain.setTargetAtTime(0.0001, Math.max(this.ctx.currentTime, at - lead), 0.012);
+      this.word.g.gain.setTargetAtTime(0.0001, Math.max(this.ctx.currentTime, at - o.lead - 0.012), 0.004);
     }
-    this.word = this.brief({ ...o, rate }, at, lead, o.gain * soft * (0.4 + 0.6 * power), 20000, 0, this.mouth);
-    Object.assign(this.word, { at, what: word });
+    this.word = this.brief(o, at, o.lead, o.gain * (0.4 + 0.6 * power), 20000, 0, this.mouth);
   }
 
   // A knuckle on the wood, for the beat.

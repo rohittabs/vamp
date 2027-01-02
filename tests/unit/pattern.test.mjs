@@ -265,31 +265,14 @@ test('a voice says every stroke, as long as there is time for the words', () => 
     [600, 0, 300, 600, 0, 300, 300, 300],
     'each until the next one, and nothing for a ghost',
   );
-  // To say a word like somebody who speaks, a voice has to know which one comes next, and where in the bar they are.
-  const { room, ...more } = wordsIn(p, 0.6)[2];
-  near(room, 0.3);
-  assert.deepEqual(more, { word: 'down', after: 'chuck', strong: true, place: 0.25 });
-  assert.equal(wordsIn(p, 0.6)[7].after, 'down', 'after the last one comes the first one again');
-  const strong = (q) => wordsIn(q, 1).map((said) => (said ? (said.strong ? 'X' : 'x') : '.'));
-  assert.equal(strong(p).join(''), 'X.Xx.XXx', 'the first word of every beat is strong, also when it is an up');
+  const some = makePattern({ per: 2, beats: 2, steps: [1, 3, 2, 3] });
+  assert.deepEqual(rooms(some, 0.6), [600, 0, 600, 0], 'and nothing for a rest');
   const fast = makePattern({ per: 4, beats: 2, steps: [1, 1, 1, 1, 1, 1, 1, 1] });
-  assert.equal(strong(fast).join(''), 'XxXxXxXx', 'sixteenths');
-  assert.deepEqual(rooms(fast, 0.84), Array(8).fill(210), 'as fast as a teacher');
-  assert.deepEqual(
-    rooms(fast, 0.8),
-    [400, 0, 400, 0, 400, 0, 400, 0],
-    'nobody says more than five in a second: 1 and +',
-  );
-  assert.deepEqual(rooms(fast, 0.4), [400, 0, 0, 0, 400, 0, 0, 0], 'and then only the numbers');
-  assert.deepEqual(
-    rooms(p, 0.4),
-    [400, 0, 200, 400, 0, 200, 200, 200],
-    'a few words may be quicker, with a rest in between',
-  );
-  assert.deepEqual(rooms(p, 0.36), [360, 0, 720, 0, 0, 0, 360, 0], 'but not too quick');
+  assert.deepEqual(rooms(fast, 0.6), Array(8).fill(150), 'sixteenths');
+  assert.deepEqual(rooms(fast, 0.4), [200, 0, 200, 0, 200, 0, 200, 0], 'too fast for all of them: every second one');
   const swung = makePattern({ per: 2, beats: 2, steps: [1, 1, 1, 1], swing: true });
   assert.deepEqual(rooms(swung, 0.6), [400, 200, 400, 200], 'with swing');
-  assert.deepEqual(rooms(swung, 0.5), [500, 0, 500, 0], 'the late one is too close to the next number');
+  assert.deepEqual(rooms(swung, 0.3), [300, 0, 300, 0], 'the late one is too close to the next number');
   for (const pattern of [...PRESETS.map((preset) => preset.pattern), ...MIXES.map((pers) => makePattern({ pers }))]) {
     for (const beat of [0.25, 0.5, 1, 2]) {
       const all = { ...pattern, steps: pattern.steps.map(() => 1) };
@@ -299,7 +282,7 @@ test('a voice says every stroke, as long as there is time for the words', () => 
         'every number is said',
       );
       assert.ok(
-        said.every((word) => !word || word.room > 0.189),
+        said.every((word) => !word || word.room > 0.129),
         `${pattern.pers}: no word is too short`,
       );
       near(

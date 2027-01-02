@@ -112,7 +112,7 @@ test('every pattern has the picture of its pick, and every string has its record
           assert.ok(again > 0.3 && again < long && fall > 3 && fall < 17, `${file}, ${what}: it rings and dies away`);
         }
         assert.ok(
-          Math.abs(cents) < (inst === 'voice' ? 400 : 40) && gain > 0.1 && gain < 3,
+          Math.abs(cents) < 40 && gain > 0.1 && gain < 3,
           `${file}, ${what}: ${cents} cents, ${gain} times as loud`,
         );
         end = from + long;
@@ -122,23 +122,11 @@ test('every pattern has the picture of its pick, and every string has its record
   }
 });
 
-test('the voice has said every word between every two others, and next to a pause', () => {
-  // So they run into each other, like the words of somebody who speaks. And each of them is there strong and soft, and twice, so that they can take turns.
-  const { clips } = JSON.parse(read('assets/sounds/voice/clips.json')).more;
+test('the voice has every word in three lengths, and more than one of each', () => {
+  const words = JSON.parse(read('assets/sounds/voice/clips.json')).more.clips;
   for (const word of ['down', 'up', 'chuck']) {
-    for (const before of 'duc-') {
-      for (const after of 'duc-') {
-        const said = clips.filter(([what, which]) => what === word && which[0] === before && which.endsWith(after));
-        const strong = said.filter(([, which]) => which.includes('!'));
-        const about = `${before} ${word} ${after}`;
-        assert.ok(strong.length > 1, `${about}, strong`);
-        assert.ok(before === '-' || said.length - strong.length > 1, `${about}, soft`);
-        const paces = said.map(([, which]) => parseInt(which.slice(1), 10));
-        assert.ok(
-          after === '-' || (Math.min(...paces) <= 200 && Math.max(...paces) >= 250),
-          `${about}, quick and slow`,
-        );
-      }
+    for (const pace of [0, 1, 2]) {
+      assert.ok(words.filter(([what, which]) => what === word && which === pace).length > 1, `${word}, ${pace}`);
     }
   }
 });
