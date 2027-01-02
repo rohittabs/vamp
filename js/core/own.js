@@ -2,14 +2,17 @@
 
 import { BRAND } from './brand.js';
 import { packChords, readChords } from './chords.js';
-import { makePattern, patternWords } from './pattern.js';
+import { makePattern, patternWords, restAt } from './pattern.js';
 import { READY, fitTempo } from './presets.js';
+import { RESTS } from './rests.js';
 
 // The tools of the maker, what they say on a phone, and what they say where there is room.
 export const TOOLS = [
   ['strum', 'Tap a pick: strum, chuck, ghost.', 'Tap a pick: strum, chuck, ghost. Tap a count: mix it.'],
+  ['rest', 'Tap a pick: silence. Again: a strum.', 'Tap a pick, and there is silence. Tap it again for a strum.'],
   ['turn', 'Tap a pick to turn it around.', 'Tap a pick to turn it around.'],
   ['accent', 'Tap a pick to make it stand out.', 'Tap a pick to make it stand out.'],
+  ['staccato', 'How short? Drag, or tap a number.', 'Short, or very short. Drag a bar, or click its number and type.'],
   ['palm', 'Light to heavy. Drag, or tap a number.', 'Light to heavy. Drag a bar, or click its number and type.'],
   ['part', 'Tap a pick: bass, middle, treble, all.', 'Tap a pick: bass strings, middle, treble, or all of them.'],
   [
@@ -63,7 +66,7 @@ export function freeName(list, name) {
   return free;
 }
 
-// A whole pattern in one small picture, for lists: picks for strums, crosses for chucks, empty picks for ghosts.
+// A whole pattern in one small picture, for lists: picks for strums, crosses for chucks, empty picks for ghosts, and the signs of the rests.
 export function miniPicture(p, colour) {
   let x = 0;
   let out = '';
@@ -75,7 +78,9 @@ export function miniPicture(p, colour) {
     out +=
       k === 2
         ? `<path d="M${x - 26}-26l52 52M${x + 26}-26l-52 52" stroke-width="17"/>`
-        : `<use href="#p" transform="translate(${x} 0)${p.dirs[i] ? ' rotate(180)' : ''}"${k ? ` fill="${colour}"` : ''}/>`;
+        : k === 3
+          ? `<path d="${RESTS[restAt(p, i)]}" transform="translate(${x} 0)" fill="${colour}" stroke="none"/>`
+          : `<use href="#p" transform="translate(${x} 0)${p.dirs[i] ? ' rotate(180)' : ''}"${k ? ` fill="${colour}"` : ''}/>`;
     x += 80;
   });
   const W = x + 8;

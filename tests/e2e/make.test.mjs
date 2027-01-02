@@ -290,13 +290,19 @@ describe('what a stroke can be', () => {
   const LOUD = 'Volume of every stroke';
   const PART = 'Bass, middle or treble strings';
 
-  // The labels above every pick, as you see them. A line behind P.M. is a dash.
+  // The labels above every pick, as you see them. A line behind P.M. is a dash, and the dot of a staccato is a dot.
   const labels = (page) =>
     page.evaluate(() =>
       [...document.querySelectorAll('.labels')].map((el) =>
         [...el.children]
           .filter((x) => x.getBoundingClientRect().height)
-          .map((x) => (x.tagName === 'svg' ? '>' : x.textContent + (x.querySelector('i') ? '-' : '')))
+          .map((x) =>
+            x.tagName === 'svg'
+              ? x.classList.contains('dot')
+                ? '.'
+                : '>'
+              : x.textContent + (x.querySelector('i') ? '-' : ''),
+          )
           .join(' '),
       ),
     );
@@ -357,6 +363,7 @@ describe('what a stroke can be', () => {
       for (const [tool, typed] of [
         ['Palm mute', '80'],
         ['Brush', '30'],
+        ['Staccato', '40'],
         [LOUD, '95'],
       ]) {
         await page.press(tool);
@@ -365,8 +372,11 @@ describe('what a stroke can be', () => {
       }
       await page.press('Turn down or up');
       await page.tap(6);
-      assert.equal(await spoken(6), '4, up strum, accent, palm mute 80, bass strings, brush 30, volume 95');
-      assert.equal((await labels(page))[6], '> brush bass P.M.');
+      assert.equal(
+        await spoken(6),
+        '4, up strum, accent, staccato 40, palm mute 80, bass strings, brush 30, volume 95',
+      );
+      assert.equal((await labels(page))[6], '> brush bass P.M. .');
       const overlaps = await page.evaluate(() => {
         const step = document.querySelectorAll('.step')[6];
         const boxes = [...step.querySelectorAll('.labels > *'), step.querySelector('.pick')].map((el) =>
@@ -429,19 +439,52 @@ describe('what a stroke can be', () => {
     });
   }
 
-  it('and you hear it: loud and soft, bass, middle and treble, brushes and palm mutes', async () => {
+  it('a rest, with the sign of its note, until it is a strum again', async () => {
+    const page = await open();
+    const spoken = (i) => page.locator('.step').nth(i).getAttribute('aria-label');
+    const signs = () =>
+      page.locator('.step .sign').evaluateAll((all) => all.map((el) => el.getAttribute('href').slice(1)));
+    await page.choose('Make your own');
+    await page.press('Rest: no sound here');
+    await page.evaluate(() => window.heard.splice(0));
+    await page.tap(0);
+    assert.equal(await page.evaluate(() => window.heard.length), 0, 'nothing sounds');
+    for (const [count, note] of [
+      [8, '8th'],
+      ['T', '8th'],
+      [16, '16th'],
+      ['TT', '16th'],
+      [32, '32nd'],
+    ]) {
+      await page.press(KINDS[count]);
+      assert.equal(await spoken(0), `1, ${note} rest`);
+      assert.deepEqual(await signs(), [`rest-${note}`]);
+    }
+    await page.press(KINDS[8]);
+    await page.tap(0);
+    assert.equal(await spoken(0), '1, down strum');
+    await page.tap(0);
+    await page.press('Strum, chuck or ghost');
+    await page.tap(0);
+    assert.equal(await spoken(0), '1, down strum', 'the other tool makes it a strum as well');
+    assert.deepEqual(page.errors, []);
+  });
+
+  it('and you hear it: loud and soft, bass, middle and treble, brushes, palm mutes and staccatos', async () => {
     for (const inst of ['guitar', 'ukulele']) {
       const page = await open({ settings: { inst } });
       // Plays every mark once, with the strings of a strum down.
       const played = await page.evaluate(async () => {
         const { makePattern } = await import('/js/core/pattern.js');
         const { engine, screen } = window.vamp;
-        const marks = ['60', '20', '>60', 'L60', 'M60', 'H60', 'b:10 60', 'b:100 60', 'm:10 60', 'm:100 60'];
+        const brushes = ['b:10 60', 'b:100 60', 'b:100s:100 60'];
+        const marks = ['60', '20', '>60', 'L60', 'M60', 'H60', ...brushes, 'm:10 60', 'm:100 60', 's60', 's:100 60'];
         const all = {};
         for (const mark of marks) {
           screen.change(makePattern({ per: 2, beats: 2, steps: [1, 0, 0, 0], marks: [mark] }));
           await window.run(0.1);
           window.heard.splice(0);
+          window.rests.splice(0);
           engine.player.strike(0, 0, engine.stage.song[0], (at) => at * 0.4);
           const notes = window.heard.splice(0).sort((a, b) => a.at - b.at);
           all[mark] = {
@@ -449,6 +492,8 @@ describe('what a stroke can be', () => {
             loud: Math.max(...notes.map((note) => note.power)),
             long: notes.at(-1).at - notes[0].at,
             palm: notes[0].palm,
+            last: notes.at(-1).at,
+            silent: window.rests.splice(0),
           };
         }
         return all;
@@ -468,6 +513,16 @@ describe('what a stroke can be', () => {
       );
       assert.equal(played['b:100 60'].strings, all);
       assert.deepEqual([played['m:10 60'].palm, played['m:100 60'].palm, plain.palm], [0.1, 1, 0]);
+      assert.deepEqual(plain.silent, [], 'the strings ring on');
+      assert.deepEqual(
+        played.s60.silent.map((at) => at.toFixed(3)),
+        ['0.200'],
+        'half of the time until the next one',
+      );
+      for (const mark of ['s:100 60', 'b:100s:100 60']) {
+        const { last, silent } = played[mark];
+        assert.ok(silent.length === 1 && silent[0] > last + 0.03 && silent[0] < 0.25, `${mark}: short, but all of it`);
+      }
       await page.context().close();
     }
   });

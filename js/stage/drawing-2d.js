@@ -456,6 +456,9 @@ export const drawing2d = {
           const to = top + this.edges[i + 1] * TAU;
           const a0 = (from + to) / 2;
           const kind = this.steps[i];
+          if (kind === 3) {
+            continue;
+          }
           const r = HOLE * 1.12;
           const gap = 0.24 / HOLE;
           x.strokeStyle =

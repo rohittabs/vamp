@@ -178,7 +178,7 @@ export class Engine {
     }
     this.felt(dir);
     if (this.run === 1 && sound.ctx && sound.speaks()) {
-      sound.say(dir > 0 ? 'down' : 'up', sound.ctx.currentTime, power, 0.3);
+      sound.say({ word: dir > 0 ? 'down' : 'up' }, sound.ctx.currentTime, power);
     }
   }
 
@@ -351,12 +351,14 @@ export class Engine {
     const notes = s.song[0];
     this.sound.hush(0.03);
     this.player.strike(i, at, notes, (x) => at + x * long);
-    if (q.kind === 2) {
+    if (q.quiet) {
+      s.still();
+    } else if (q.kind === 2) {
       s.mute();
     } else {
       q.hits.forEach((j) => {
         if (notes[j] !== null || s.dead) {
-          s.ringString(j, q.power * (q.palm ? 0.4 : 1), s.inst.spot);
+          s.ringString(j, q.power * (q.palm || q.short ? 0.4 : 1), s.inst.spot);
         }
       });
     }
@@ -650,7 +652,7 @@ export class Engine {
     }
     this.step(-1, s.bar);
     if (this.sound.speaks()) {
-      this.sound.say(chuck ? 'chuck' : up ? 'up' : 'down', at, 0.8, 0.3);
+      this.sound.say({ word: chuck ? 'chuck' : up ? 'up' : 'down' }, at, 0.8);
     } else if (chuck) {
       this.sound.chuck(at, 0.8, up ? 1 : -1);
     } else {

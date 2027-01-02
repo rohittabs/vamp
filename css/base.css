@@ -60,6 +60,11 @@ body { position: fixed; inset: 0; margin: 0; overflow: hidden; -webkit-user-sele
 .ghost .mark { fill: var(--ghost-mark); }
 .now.ghost .body { fill: var(--ghost-now); }
 .now.ghost .mark { fill: var(--ghost-mark-now); }
+/* A rest is only its sign, as in sheet music. When the hand is there, a pick shines behind it. */
+.rest .body { fill: transparent; stroke: transparent; }
+.rest .sign { fill: var(--fg); }
+.now.rest .body { fill: var(--ghost-now); }
+.now.rest .sign { fill: var(--ghost-mark-now); }
 
 /* What there is to see until the app has started. It comes a moment later, because most of the time nobody needs it. */
 .splash { height: 100%; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; font-size: 17px; line-height: 1.4; animation: come 0.4s 0.5s both; }

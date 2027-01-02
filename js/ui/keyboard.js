@@ -2,7 +2,7 @@
 // Where you write a name, chords or a number, the letters are yours. People who walk from button to button with the Tab key
 // go on pressing buttons with the space bar and Enter.
 
-import { changePattern, fitAmount, naturalVolume, readMark, writeMark } from '../core/pattern.js';
+import { changePattern, fitAmount, naturalVolume, readMark, sounds, writeMark } from '../core/pattern.js';
 import { HEARING } from './header.js';
 
 // Two digits belong together if there is less time in between, in milliseconds.
@@ -209,6 +209,7 @@ export const keyboardPart = {
       u: () => this.write(1, 1),
       x: () => this.write(2),
       g: () => this.write(0),
+      r: () => this.write(3),
       ArrowLeft: go(-1),
       ArrowRight: go(1),
       a: () =>
@@ -221,6 +222,7 @@ export const keyboardPart = {
         ),
       p: some('palm'),
       b: some('brush'),
+      s: some('staccato'),
       l: part(1),
       m: part(3),
       h: part(2),
@@ -236,7 +238,7 @@ export const keyboardPart = {
     this.setState({ cursor, keyed: true });
   },
 
-  // kind: 1 a strum, 2 a chuck, 0 a ghost. The next one goes to the next stroke.
+  // kind: 1 a strum, 2 a chuck, 0 a ghost, 3 a rest. The next one goes to the next stroke.
   write(kind, dir) {
     const { pattern, cursor } = this.state;
     const n = pattern.steps.length;
@@ -248,10 +250,10 @@ export const keyboardPart = {
     this.wrote = true;
     this.aim = '';
     this.setState({ cursor: at, keyed: true });
-    this.change(changePattern(pattern, { steps, dirs }), kind ? at : undefined);
+    this.change(changePattern(pattern, { steps, dirs }), sounds(kind) ? at : undefined);
   },
 
-  // One stroke gets a mark or loses it. A ghost becomes a strum again. So does a chuck, unless it can have the mark as well.
+  // One stroke gets a mark or loses it. A ghost or a rest becomes a strum again. So does a chuck, unless it can have the mark as well.
   // edit(m, was): changes the mark. was: it was a strum already, so whatever it has counts. quiet: do not play it.
   mark(i, edit, { chuck = false, quiet = false } = {}) {
     const { pattern } = this.state;
@@ -270,10 +272,10 @@ export const keyboardPart = {
     this.change(changePattern(pattern, { steps, marks }), quiet ? undefined : i);
   },
 
-  // What the arrows and the digits are about: the volume, or the palm or the brush right after P or B, or while their bars are open.
+  // What the arrows and the digits are about: the volume, or the palm, the brush or the staccato right after P, B or S, or while their bars are open.
   aimed() {
     const { tool } = this.state;
-    return this.aim || (tool === 'palm' || tool === 'brush' ? tool : 'loud');
+    return this.aim || (['palm', 'brush', 'staccato'].includes(tool) ? tool : 'loud');
   },
 
   amountOf(i) {
@@ -286,12 +288,12 @@ export const keyboardPart = {
     return pattern.steps[i] === 1 ? m[tool] : 0;
   },
 
-  // Says whether it could be done: a ghost has no volume.
+  // Says whether it could be done: a ghost or a rest has no volume.
   setAmount(i, amount, quiet) {
     const tool = this.aimed();
     const loud = tool === 'loud';
     clearTimeout(this.soon);
-    if (loud && !this.state.pattern.steps[i]) {
+    if (loud && !sounds(this.state.pattern.steps[i])) {
       return false;
     }
     const edit = (m) => {

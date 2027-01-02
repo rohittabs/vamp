@@ -1,5 +1,5 @@
 // The strokes of the pattern: a pick for each of them, the labels above it, and what you count below it.
-// A tap on a pick changes it. While somebody makes a pattern, the volume, the palm mute and the brush have a bar and a number for every stroke.
+// A tap on a pick changes it. While somebody makes a pattern, the volume, the palm mute, the brush and the staccato have a bar and a number for every stroke.
 
 import {
   changePattern,
@@ -11,6 +11,7 @@ import {
   patternNoteName,
   readMark,
   recount,
+  sounds,
   writeMark,
 } from '../core/pattern.js';
 import { TOOLS } from '../core/own.js';
@@ -18,7 +19,7 @@ import { selectAll } from './fields.js';
 import { isMarked, labelsOf, linesOf, lookOf, marksOf, paintedOn, strokeName } from './strokes.js';
 
 // The tools with a bar for every stroke.
-const AMOUNTS = { loud: 'Volume of ', palm: 'Palm mute of ', brush: 'Brush of ' };
+const AMOUNTS = { loud: 'Volume of ', palm: 'Palm mute of ', brush: 'Brush of ', staccato: 'Staccato of ' };
 
 // How much there is of something when nobody has said it yet.
 const SOME = 50;
@@ -29,7 +30,7 @@ const NEXT_COUNT = { 2: 3, 3: 4, 4: 6, 6: 8, 8: 2 };
 export const stripPart = {
   /* ---------- a tap on a pick ---------- */
 
-  // What it does is up to the tool. A ghost that gets a mark becomes a strum again, and so does a chuck if only a strum can have the mark.
+  // What it does is up to the tool. A ghost or a rest that gets a mark becomes a strum again, and so does a chuck if only a strum can have the mark.
   tap(i) {
     const { pattern, edit } = this.state;
     const tool = edit ? this.state.tool : 'strum';
@@ -38,12 +39,14 @@ export const stripPart = {
     const dirs = pattern.dirs.slice();
     const marks = pattern.marks.slice();
     if (tool === 'strum') {
-      steps[i] = [1, 2, 0][kind];
+      steps[i] = [1, 2, 0, 1][kind];
+    } else if (tool === 'rest') {
+      steps[i] = kind === 3 ? 1 : 3;
     } else if (tool === 'turn') {
       dirs[i] = 1 - dirs[i];
     } else {
       const m = readMark(marks[i]);
-      const fresh = !kind || (kind === 2 && tool !== 'accent');
+      const fresh = !sounds(kind) || (kind === 2 && tool !== 'accent');
       if (fresh) {
         steps[i] = 1;
       }
@@ -184,17 +187,18 @@ export const stripPart = {
   /* ---------- the values for the page ---------- */
 
   // What is written at the strokes, how they are laid out, and how high the labels stand.
-  // heap: the most labels above one pick, with room for the one that the next tap would make.
+  // heap: the most labels above one pick, with room for the one that the next tap would make. The dot of a staccato is half as high as the others.
   strokeValues() {
     const { pattern, edit, tool, perLine, tight } = this.state;
     const marks = marksOf(pattern);
     const marked = marks.some(isMarked);
     const labels = labelsOf(pattern, marks, perLine, tight);
-    const makes = edit && ['accent', 'palm', 'part', 'brush'].includes(tool);
+    const makes = edit && ['accent', 'staccato', 'palm', 'part', 'brush'].includes(tool);
     const heap = Math.max(
       ...labels.map((list, i) => {
         const room = makes && pattern.steps[i] === 1 && !marks[i][tool];
-        return list.length + (marks[i].accent ? 1 : 0) + (room ? 1 : 0);
+        const height = (name) => (name === 'staccato' ? 0.5 : 1);
+        return list.length + (marks[i].accent ? 1 : 0) + (marks[i].staccato ? 0.5 : 0) + (room ? height(tool) : 0);
       }),
     );
     return { marks, marked, labels, heap, ...linesOf(pattern, !!edit || marked) };
@@ -265,15 +269,16 @@ export const stripPart = {
   oneStroke(i, m, labels) {
     const { pattern, edit, tool, now, cursor, keyed } = this.state;
     const kind = pattern.steps[i];
-    const bar = this.hasBars() && (kind === 1 || (kind && tool === 'loud'));
+    const bar = this.hasBars() && (kind === 1 || (kind === 2 && tool === 'loud'));
     return {
       i,
       count: countOf(pattern, i),
-      quiet: kind || i === now ? '' : 'quiet',
+      quiet: sounds(kind) || i === now ? '' : 'quiet',
       look: lookOf(pattern, i, i === now),
       // The stroke that the keys write next.
       here: !!edit && keyed && i === Math.min(cursor, pattern.steps.length - 1),
       accent: m.accent,
+      dot: !!m.staccato,
       labels,
       pick: !bar && {
         ...paintedOn(pattern, i, m),

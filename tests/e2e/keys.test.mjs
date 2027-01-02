@@ -26,11 +26,11 @@ async function open(options) {
 const heard = (page) => page.evaluate(() => window.heard.splice(0));
 const count = (page, what) => page.evaluate((list) => window[list].splice(0).length, what);
 
-// A pattern in short: d and u are strums, x is a chuck and a dot is a ghost. And its marks.
+// A pattern in short: d and u are strums, x is a chuck, r is a rest and a dot is a ghost. And its marks.
 const strokes = (page) =>
   page.evaluate(() => {
     const { steps, dirs } = window.vamp.screen.state.pattern;
-    return steps.map((kind, i) => (kind === 2 ? 'x' : kind ? (dirs[i] ? 'u' : 'd') : '.')).join('');
+    return steps.map((kind, i) => ['.', 'du'[dirs[i]], 'x', 'r'][kind]).join('');
   });
 const marks = (page) => page.evaluate(() => window.vamp.screen.state.pattern.marks.join('|'));
 
@@ -299,9 +299,11 @@ describe('while you make a pattern', () => {
       [['ArrowUp', 'ArrowUp'], '>m:60', 'more of it'],
       ['85', '>m:85', 'or a number'],
       ['b30', '>m:85b:30', 'a brush, 30'],
-      ['m', '>m:85b:30M', 'the middle strings'],
-      ['l', '>m:85b:30L', 'the bass'],
-      ['h', '>m:85b:30H', 'the treble'],
+      ['s', '>m:85b:30s', 'a staccato'],
+      [['ArrowDown', 'ArrowDown'], '>m:85b:30s:40', 'a little longer'],
+      ['m', '>m:85b:30s:40M', 'the middle strings'],
+      ['l', '>m:85b:30s:40L', 'the bass'],
+      ['h', '>m:85b:30s:40H', 'the treble'],
     ]) {
       await page.type(...keys);
       assert.equal(await marks(page), `||${want}|||||`, about);
@@ -310,9 +312,15 @@ describe('while you make a pattern', () => {
       .locator('.step')
       .nth(2)
       .locator('.labels > *')
-      .evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().width).map((el) => el.textContent || '>'));
-    assert.deepEqual(labels.sort(), ['>', 'P.M.', 'brush', 'treble'].sort(), 'all of it is written above the pick');
-    await page.type(...'hpba');
+      .evaluateAll((all) =>
+        all.filter((el) => el.getBoundingClientRect().width).map((el) => el.textContent || el.classList[0] || '>'),
+      );
+    assert.deepEqual(
+      labels.sort(),
+      ['>', 'P.M.', 'brush', 'dot', 'treble'].sort(),
+      'all of it is written above the pick',
+    );
+    await page.type(...'hpsba');
     assert.equal(await marks(page), '|||||||', 'the same key takes it away');
 
     await page.type('ArrowRight', 'ArrowUp');
@@ -334,6 +342,17 @@ describe('while you make a pattern', () => {
     );
     await page.type('ArrowLeft', 'a', '9', '0');
     assert.deepEqual([await strokes(page), await marks(page)], ['uuuuxudd', '|||5|>90|m||'], 'a chuck stays a chuck');
+
+    await page.type('ArrowLeft', 'r', 'r');
+    assert.equal(await strokes(page), 'uuurrudd', 'two rests');
+    await page.type('ArrowUp');
+    assert.equal(await marks(page), '|||5|>90|m||', 'a rest has no volume');
+    await page.type('s');
+    assert.deepEqual(
+      [await strokes(page), await marks(page)],
+      ['uuurdudd', '|||5|>s90|m||'],
+      'with a mark it is a strum',
+    );
 
     // The rest of the keys still work, and nothing is written while a window is open.
     await page.type('[', 'c');
@@ -427,13 +446,14 @@ it('the keys above are all keys of the list', async () => {
     'Open, and close again: ?. This list',
     'Open, and close again: Esc. Close, or stop',
     'While you make a pattern: D U. Write a down strum or an up strum. The next letter goes to the next stroke.',
-    'While you make a pattern: X G. Write a chuck or a ghost',
+    'While you make a pattern: X G R. Write a chuck, a ghost or a rest',
     'While you make a pattern: \u2190 \u2192. Choose a stroke',
     'While you make a pattern: A. Accent',
+    'While you make a pattern: S. Staccato: short, with silence after it',
     'While you make a pattern: P. Palm mute',
     'While you make a pattern: B. Brush',
     'While you make a pattern: L M H. Only the bass, the middle or the treble strings',
-    'While you make a pattern: \u2191 \u2193. Louder or softer. Right after P or B: more or less of that.',
+    'While you make a pattern: \u2191 \u2193. Louder or softer. Right after P, B or S: more or less of that.',
     'While you make a pattern: 0 \u2026 9. Type how much, from 5 to 100. For example 7 0.',
     'While you make a pattern: Enter. Save',
   ]);

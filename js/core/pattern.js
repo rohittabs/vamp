@@ -1,6 +1,7 @@
 // Patterns: how every beat is counted, when each stroke falls, which way the hand goes, and how each stroke is played.
 
-// A step is 0 for a miss (a ghost), 1 for a strum, 2 for a chuck. A direction is 0 for down, 1 for up.
+// A step is 0 for a miss (a ghost), 1 for a strum, 2 for a chuck, 3 for a rest. A direction is 0 for down, 1 for up.
+// After a ghost the strings ring on, and at a rest they are silent.
 // pers says how each beat is cut up: 2 is "1 +", 3 is "1 T L", 4 is "1 e + a", 6 is "1 T L + T L", 8 is "1 o e o + o a o". One pattern can hold all five.
 const WORDS = {
   2: ['', '+'],
@@ -105,23 +106,26 @@ function share(c, i, s) {
 
 /* ---------- how a stroke is played ---------- */
 
-// What can be written at a stroke, in a short text that is easy to keep and to compare: > an accent, m a palm mute, b a brush,
+// Can somebody hear this step? A ghost and a rest have no sound of their own.
+export const sounds = (step) => step === 1 || step === 2;
+
+// What can be written at a stroke, in a short text that is easy to keep and to compare: > an accent, m a palm mute, b a brush, s a staccato,
 // L only the bass strings, M only the middle ones, H only the treble strings, and a number from 5 to 100 for how loud.
-// How much of a palm mute or a brush follows after a colon, from 5 to 100. Without one it is a half. '>m:80L70' is an accent on the bass strings with a strong palm mute, at 70.
-// Only a strum can have all of them. A chuck can be louder or softer, and a ghost keeps what it had until it is a strum again.
+// How much of a palm mute, a brush or a staccato follows after a colon, from 5 to 100. Without one it is a half. '>m:80L70' is an accent on the bass strings with a strong palm mute, at 70.
+// Only a strum can have all of them. A chuck can be louder or softer, and a ghost or a rest keeps what it had until it is a strum again.
 function amount(x) {
   return x === true ? 50 : limit(Math.round(+x) || 50, 5, 100);
 }
 
-// The number somebody asks for, made to fit. loud: a volume is at least 5. A palm mute or a brush can also be 0, and then there is none.
+// The number somebody asks for, made to fit. loud: a volume is at least 5. A palm mute, a brush or a staccato can also be 0, and then there is none.
 export function fitAmount(n, loud) {
   n = Math.round(+n) || 0;
   return n < 1 && !loud ? 0 : limit(n, 5, 100);
 }
 
 export function readMark(text) {
-  const m = { accent: false, palm: 0, brush: 0, part: 0, loud: null };
-  const sign = /([>mbLMH])(?::(\d+))?|(\d+)/g;
+  const m = { accent: false, palm: 0, brush: 0, staccato: 0, part: 0, loud: null };
+  const sign = /([>mbsLMH])(?::(\d+))?|(\d+)/g;
   let x;
   text = typeof text === 'string' ? text : '';
   while ((x = sign.exec(text))) {
@@ -133,6 +137,8 @@ export function readMark(text) {
       m.palm = amount(x[2]);
     } else if (x[1] === 'b') {
       m.brush = amount(x[2]);
+    } else if (x[1] === 's') {
+      m.staccato = amount(x[2]);
     } else {
       m.part = 'LHM'.indexOf(x[1]) + 1;
     }
@@ -142,7 +148,8 @@ export function readMark(text) {
 
 export function writeMark(m) {
   const much = (sign, x) => (!x ? '' : amount(x) === 50 ? sign : `${sign}:${amount(x)}`);
-  const out = (m.accent ? '>' : '') + much('m', m.palm) + much('b', m.brush) + ['', 'L', 'H', 'M'][m.part || 0];
+  const signs = [m.accent ? '>' : '', much('m', m.palm), much('b', m.brush), much('s', m.staccato)];
+  const out = signs.join('') + ['', 'L', 'H', 'M'][m.part || 0];
   return m.loud === null || m.loud === undefined ? out : out + (/\d$/.test(out) ? ' ' : '') + Math.round(m.loud);
 }
 
@@ -158,6 +165,12 @@ export function naturalVolume(p, i) {
 export function strokePower(p, i) {
   const m = readMark(p.marks[i]);
   return ((m.loud === null ? naturalVolume(p, i) : m.loud) + (m.accent ? 22 : 0)) / 100;
+}
+
+// How long a strum sounds, as a share of the time until the next stroke. A staccato of 50 takes half of it away, and then the strings are silent.
+// 0: nobody stops them, so they ring on.
+export function lengthOf(m) {
+  return m.staccato ? Math.max(0.08, 1 - m.staccato / 100) : 0;
 }
 
 // Part of a chord. 1 the bass strings and 2 the treble strings: the thick half and the thin half of the strings that ring. 3 the middle ones: all that ring but the lowest and the highest.
@@ -208,7 +221,7 @@ export function makePattern(o) {
   for (let i = 0; i < n; i++) {
     const s = given[i];
     const d = o.dirs ? o.dirs[i] : undefined;
-    steps.push(s === 1 || s === 2 ? s : 0);
+    steps.push([1, 2, 3].includes(s) ? s : 0);
     marks.push(writeMark(readMark(notes[i])));
     if (d === 0 || d === 1) {
       dirs[i] = d;
@@ -330,37 +343,50 @@ export function patternNoteName(p, b, short) {
   return n[0] + (short ? '' : n[1]) + n[2];
 }
 
-// The way a teacher says it while playing: down, up and chuck, and nothing else. An accent, a brush or a palm mute has its sign above the pick.
-export function strokeWord(p, i) {
-  return ['', p.dirs[i] ? 'up' : 'down', 'chuck'][p.steps[i]];
+// The rest that stands here in sheet music: an 8th, a 16th or a 32nd. In triplets it looks the same as in the notes that they come from.
+export function restAt(p, i) {
+  return { 2: '8th', 3: '8th', 4: '16th', 6: '16th', 8: '32nd' }[p.pers[p.beat[i]]];
 }
 
-// How long a voice needs for a word at least, in seconds. Nobody can say more than seven of them in a second and still be understood.
-const WORD = 0.13;
+// The way a teacher says it while playing: down, up and chuck, and nothing else. An accent, a brush or a palm mute has its sign above the pick.
+export function strokeWord(p, i) {
+  return ['', p.dirs[i] ? 'up' : 'down', 'chuck', ''][p.steps[i]];
+}
 
-// Which strokes a voice says, and how long each word may take: until the next one begins, in seconds. 0: no word. What falls on a number is
-// always said, and of the strokes in between as many as there is time for. beat: how long a beat is.
+// How long a voice needs for a word at least, in seconds. Nobody can say more than six of them in a second and still be understood.
+const WORD = 0.165;
+
+// Which strokes a voice says, and what it has to know to say them like somebody who speaks: the word that comes after this one, and its room,
+// which is the time until then, in seconds. number: it falls on a number. place: where in the bar it is, from 0 to 1. null: no word.
+// If there is no time for all of them, it does what people do: first the numbers, then the +, and then whatever still fits in between.
+// beat: how long a beat is.
 export function wordsIn(p, beat) {
   const t = (p.swing ? p.late : p.flat).t.map((b) => b * beat);
   const end = t[p.steps.length];
+  const words = p.steps.map(() => null);
+  const near = (i, j) => Math.min(Math.abs(t[i] - t[j]), end - Math.abs(t[i] - t[j])) < WORD - 1e-6;
+  const turnOf = (i) => {
+    const part = (i - p.first[p.beat[i]]) / p.pers[p.beat[i]];
+    return !part ? 0 : part === 1 / 2 ? 1 : part * 4 === Math.round(part * 4) ? 2 : 3;
+  };
   const said = [];
-  p.steps.forEach((step, i) => {
-    const b = p.beat[i];
-    const number = p.first[b + 1] || 0;
-    const since = t[i] - (said.length ? t[said[said.length - 1]] : -end);
-    const until = p.steps[number] ? (number ? t[number] : end) - t[i] : end;
-    if (step && (p.first[b] === i || (since >= WORD && until >= WORD))) {
-      said.push(i);
-    }
-  });
-  const room = p.steps.map(() => 0);
+  [0, 1, 2, 3].forEach((turn) =>
+    p.steps.forEach((step, i) => {
+      if (sounds(step) && turnOf(i) === turn && (!turn || !said.some((j) => near(i, j)))) {
+        said.push(i);
+      }
+    }),
+  );
+  said.sort((a, b) => a - b);
   said.forEach((i, k) => {
-    room[i] = (k + 1 < said.length ? t[said[k + 1]] : end + t[said[0]]) - t[i];
+    const next = said[k + 1] ?? said[0];
+    const room = t[next] - t[i] + (next > i ? 0 : end);
+    words[i] = { word: strokeWord(p, i), after: strokeWord(p, next), room, number: !turnOf(i), place: t[i] / end };
   });
-  return room;
+  return words;
 }
 
-// A whole pattern in words, with a comma after every beat: "Down, down up, up, down up". A ghost is not said.
+// A whole pattern in words, with a comma after every beat: "Down, down up, up, down up". A ghost is not said, and neither is a rest.
 export function patternWords(p) {
   const s = p.pers
     .map((per, b) =>
@@ -370,7 +396,7 @@ export function patternWords(p) {
     )
     .filter(Boolean)
     .join(', ');
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All ghosts';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : p.steps.includes(3) ? 'Not a sound' : 'All ghosts';
 }
 
 /* ---------- changing a pattern ---------- */

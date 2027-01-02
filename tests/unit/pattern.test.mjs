@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import {
   beatAtStroke,
   changePattern,
-  countOf,
   countingOf,
+  countOf,
   fitAmount,
+  lengthOf,
   makePattern,
   naturalVolume,
   patternCounting,
@@ -15,13 +16,15 @@ import {
   patternWords,
   readMark,
   recount,
+  restAt,
   samePattern,
   setBeats,
+  sounds,
   spokenCount,
-  strokePower,
-  strokeWord,
-  strokesAtBeat,
   stringsOf,
+  strokePower,
+  strokesAtBeat,
+  strokeWord,
   surprisePattern,
   wordsIn,
   writeMark,
@@ -125,13 +128,31 @@ test('the hand is on time at every stroke, never turns back, and back again give
 
 test('marks can be written, read and compared', () => {
   const full = readMark('>m:80b:20L70');
-  assert.deepEqual(full, { accent: true, palm: 80, brush: 20, part: 1, loud: 70 });
-  const samples = ['', '>', 'm', 'm:80', 'b', 'b:5', 'L', 'M', 'H', '70', '>m:80L70', 'b:20 70', '>mbH', 'm:100b:5M5'];
+  assert.deepEqual(full, { accent: true, palm: 80, brush: 20, staccato: 0, part: 1, loud: 70 });
+  assert.equal(readMark('s:30').staccato, 30);
+  const samples = [
+    '',
+    '>',
+    'm',
+    'm:80',
+    'b',
+    'b:5',
+    's',
+    's:20 40',
+    'L',
+    'M',
+    'H',
+    '70',
+    '>m:80L70',
+    'b:20 70',
+    '>mbsH',
+    'm:100b:5s:9M5',
+  ];
   samples.forEach((text) => assert.equal(writeMark(readMark(text)), text));
   // A half is what you get without a number, so nobody has to write it.
   assert.equal(writeMark(readMark('m:50')), 'm');
   // Whatever comes in, something that can be played comes out.
-  assert.deepEqual(readMark('m:999'), { accent: false, palm: 100, brush: 0, part: 0, loud: null });
+  assert.deepEqual(readMark('m:999'), { accent: false, palm: 100, brush: 0, staccato: 0, part: 0, loud: null });
   assert.equal(readMark('1').loud, 5);
   [null, undefined, 7, {}, [], '???', 'm:', ':80'].forEach((odd) => assert.doesNotThrow(() => readMark(odd)));
 });
@@ -214,17 +235,49 @@ test('what a pattern says in words: only down, up and chuck', () => {
   assert.equal(patternWords(makePattern({ per: 2, beats: 2 })), 'All ghosts');
 });
 
+test('a rest is silence, and its sign goes by the notes around it', () => {
+  const p = makePattern({ pers: [2, 3, 4, 6, 8], steps: Array(23).fill(3) });
+  assert.deepEqual(p.steps, Array(23).fill(3));
+  assert.deepEqual(
+    p.pers.map((_, b) => restAt(p, p.first[b])),
+    ['8th', '8th', '16th', '16th', '32nd'],
+  );
+  assert.ok(!p.steps.some(sounds));
+  assert.equal(patternWords(p), 'Not a sound');
+  assert.deepEqual(wordsIn(p, 1), Array(23).fill(null), 'the voice says nothing');
+  const some = makePattern({ per: 2, beats: 2, steps: [1, 3, 2, 1] });
+  assert.equal(patternWords(some), 'Down, chuck up', 'and nobody says "rest"');
+  assert.deepEqual(makePattern({ per: 2, beats: 2, steps: [4, -1, '3', 3] }).steps, [0, 0, 0, 3]);
+});
+
+test('a staccato is shorter, and without one the strings ring on', () => {
+  assert.equal(lengthOf(readMark('>')), 0);
+  near(lengthOf(readMark('s')), 0.5);
+  near(lengthOf(readMark('s:20')), 0.8);
+  near(lengthOf(readMark('s:100')), 0.08, 'never nothing at all');
+});
+
 test('a voice says every stroke, as long as there is time for the words', () => {
-  const rooms = (p, beat) => wordsIn(p, beat).map((room) => Math.round(room * 1000));
+  const rooms = (p, beat) => wordsIn(p, beat).map((said) => (said ? Math.round(said.room * 1000) : 0));
   const p = makePattern({ per: 2, steps: [1, 0, 1, 2, 0, 1, 1, 1] });
   assert.deepEqual(
     rooms(p, 0.6),
     [600, 0, 300, 600, 0, 300, 300, 300],
     'each until the next one, and nothing for a ghost',
   );
+  // To say a word like somebody who speaks, a voice has to know which one comes next, and where in the bar they are.
+  const { room, ...more } = wordsIn(p, 0.6)[2];
+  near(room, 0.3);
+  assert.deepEqual(more, { word: 'down', after: 'chuck', number: true, place: 0.25 });
+  assert.equal(wordsIn(p, 0.6)[7].after, 'down', 'after the last one comes the first one again');
   const fast = makePattern({ per: 4, beats: 2, steps: [1, 1, 1, 1, 1, 1, 1, 1] });
-  assert.deepEqual(rooms(fast, 0.6), Array(8).fill(150), 'sixteenths');
-  assert.deepEqual(rooms(fast, 0.4), [200, 0, 200, 0, 200, 0, 200, 0], 'too fast for all of them: every second one');
+  assert.deepEqual(rooms(fast, 0.7), Array(8).fill(175), 'sixteenths');
+  assert.deepEqual(
+    rooms(fast, 0.4),
+    [200, 0, 200, 0, 200, 0, 200, 0],
+    'too fast for all of them: the numbers and the +',
+  );
+  assert.deepEqual(rooms(fast, 0.3), [300, 0, 0, 0, 300, 0, 0, 0], 'and then only the numbers');
   const swung = makePattern({ per: 2, beats: 2, steps: [1, 1, 1, 1], swing: true });
   assert.deepEqual(rooms(swung, 0.6), [400, 200, 400, 200], 'with swing');
   assert.deepEqual(rooms(swung, 0.3), [300, 0, 300, 0], 'the late one is too close to the next number');
@@ -237,11 +290,11 @@ test('a voice says every stroke, as long as there is time for the words', () => 
         'every number is said',
       );
       assert.ok(
-        said.every((room) => !room || room > 0.129),
-        `${said}: no word is too short`,
+        said.every((word) => !word || word.room > 0.164),
+        `${pattern.pers}: no word is too short`,
       );
       near(
-        said.reduce((a, b) => a + b),
+        said.reduce((a, word) => a + (word ? word.room : 0), 0),
         beat * pattern.beats,
         'one word after the other',
       );

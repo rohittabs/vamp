@@ -16,6 +16,12 @@ const PATTERN = makePattern({
   marks: ['>m:80L70', '', 'b:20', 'H', '>40', 'M', 'mb100', '5'],
 });
 const MINE = { name: 'Sunday morning', look: 5, pattern: PATTERN, ...REST };
+const SHORT = makePattern({
+  pers: [2, 4, 3],
+  steps: [1, 3, 1, 1, 3, 2, 0, 1, 3],
+  marks: ['s', '', '>s:80L', 'm:30b:20s:100 70'],
+});
+const SPIKY = { ...MINE, name: 'Short and spiky', pattern: SHORT };
 const SHAPE = { ...readChord('G'), own: { name: 'Sunny G', inst: 'guitar', shape: [9, 0, 12, 0, 12, -1] }, up: -3 };
 
 // The same numbers on every computer.
@@ -31,18 +37,20 @@ function anyPattern(roll) {
   const pers = Array.from({ length: 2 + roll(5) }, () => WAYS[roll(5)]);
   const strokes = pers.reduce((a, b) => a + b);
   const each = (make) => Array.from({ length: strokes }, make);
-  const signs = () => ['', '>', `m:${5 + roll(96)}`, `b:${5 + roll(96)}`, 'LMH'[roll(3)], ` ${5 + roll(96)}`];
+  const much = (sign) => `${sign}:${5 + roll(96)}`;
+  const signs = () => ['', '>', much('m'), much('b'), much('s'), 'LMH'[roll(3)], ` ${5 + roll(96)}`];
   return makePattern({
     pers,
     swing: roll(2) === 1,
-    steps: each(() => roll(3)),
+    steps: each(() => roll(4)),
     dirs: each(() => roll(2)),
-    marks: each(() => signs()[roll(6)] + signs()[roll(6)]),
+    marks: each(() => signs()[roll(7)] + signs()[roll(7)]),
   });
 }
 
 test('everything arrives, for one of ours and for one of yours', () => {
   assert.deepEqual(readLink(writeLink(MINE)), MINE);
+  assert.deepEqual(readLink(writeLink(SPIKY)), SPIKY);
   PRESETS.forEach(({ id }) => {
     const ours = { ready: id, ...REST };
     assert.deepEqual(readLink(writeLink(ours)), ours);
@@ -86,12 +94,26 @@ test('short, and only letters and digits', () => {
   assert.ok(writeLink(MINE).length < 90, writeLink(MINE));
   // As much as there can be: 48 strokes with everything, twelve chords of your own, the longest names in Hindi.
   const pers = Array(6).fill(8);
-  const pattern = makePattern({ pers, steps: Array(48).fill(1), marks: Array(48).fill('>m:80b:30L45') });
+  const pattern = makePattern({ pers, steps: Array(48).fill(1), marks: Array(48).fill('>m:80b:30s:70L45') });
   const song = Array(12).fill({ ...SHAPE, own: { ...SHAPE.own, name: 'रविवार की सु' } });
   const full = writeLink({ ...MINE, name: 'रविवार की सुबह का गी', pattern, song });
   assert.ok(full.length < 1500, String(full.length));
   assert.equal(readLink(full).song.length, 12);
-  [ours, full].forEach((code) => assert.match(code, /^1[0-9A-Za-z]+$/));
+  assert.match(ours, /^1[0-9A-Za-z]+$/);
+  assert.match(full, /^2[0-9A-Za-z]+$/);
+});
+
+// A Vamp from before rests and staccatos opens every link that begins with a 1, and for a 2 it says that it has to be updated.
+test('a pattern without rests and staccatos is written as ever', () => {
+  assert.match(writeLink(MINE), /^1/);
+  assert.match(writeLink(SPIKY), /^2/);
+  const only = (more) =>
+    writeLink({ ...MINE, pattern: makePattern({ pers: [2, 2], steps: [1, 0, 1, 1], ...more }) })[0];
+  assert.equal(only({}), '1');
+  assert.equal(only({ steps: [1, 0, 1, 3] }), '2');
+  assert.equal(only({ marks: ['', '', 's'] }), '2');
+  // one that waits at a ghost until it is a strum again
+  assert.equal(only({ marks: ['', 's:20'] }), '2');
 });
 
 // These have been sent already. They must open the same pattern forever, whatever changes in Vamp.
@@ -117,6 +139,20 @@ test('links from the first day still open', () => {
     capo: 2,
     song: [...readChords('C Am'), moon],
   });
+  // The first with rests and staccatos.
+  assert.deepEqual(readLink('2efVE8pJToetLQIRwypMIRzcFqYzcQIPoG3oQdjEWRodjQHnfWpJ3k5'), {
+    name: 'Short and sweet',
+    look: 1,
+    pattern: makePattern({
+      pers: [2, 4, 3],
+      steps: [1, 3, 1, 1, 2, 3, 0, 1, 3],
+      marks: ['>s', '', 's:80L', 'm:30 70'],
+    }),
+    bpm: 90,
+    inst: 'guitar',
+    capo: 0,
+    song: readChords('Em Am'),
+  });
   // Every ready pattern and every kind of chord has its place.
   const places = PRESETS.map(({ id }) => id).join(' ');
   assert.match(places, /^down both miss campfire chuck off shuffle threes sixteens sorts lazy quick flutter/);
@@ -141,7 +177,7 @@ test('a link that lost a piece, or that somebody changed', () => {
 });
 
 test('a link from a later Vamp says so', () => {
-  assert.deepEqual(readLink(seal('2abcdef')), { problem: 'newer' });
+  assert.deepEqual(readLink(seal('3abcdef')), { problem: 'newer' });
 });
 
 // Somebody can make the last two letters fit and write anything in between. It is a pattern that Vamp can play, or it is broken.
@@ -149,7 +185,9 @@ test('nonsense that is sealed correctly', () => {
   const roll = dice(11);
   const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   for (let i = 0; i < 3000; i++) {
-    const got = readLink(seal(`1${Array.from({ length: 2 + roll(80) }, () => letters[roll(62)]).join('')}`));
+    const got = readLink(
+      seal(`${1 + (i % 2)}${Array.from({ length: 2 + roll(80) }, () => letters[roll(62)]).join('')}`),
+    );
     if (!got.problem) {
       assert.ok(got.ready || got.pattern.steps.length >= 4);
       assert.ok(got.bpm >= 30 && got.bpm <= 240 && got.capo < 16);

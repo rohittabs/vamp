@@ -1,6 +1,6 @@
 // Keeps time: tells the stage where the hand is, and tells the strings when to sound, a little ahead of time.
 
-import { beatAtStroke, strokeWord, strokesAtBeat, wordsIn } from '../core/pattern.js';
+import { beatAtStroke, sounds, strokesAtBeat, wordsIn } from '../core/pattern.js';
 import { fitTempo } from '../core/presets.js';
 
 const AHEAD = 0.14;
@@ -219,8 +219,10 @@ export class Player {
       if (this.beat && first) {
         s.knock(Math.max(now, t), i === 0);
       }
-      if (kind) {
+      if (sounds(kind)) {
         this.strike(k, t, chord, (at) => when(k + at));
+      } else if (kind) {
+        s.rest(t);
       } else if (!s.speaks()) {
         s.whoosh(t, (when(k + 1) - t) * 0.8);
       }
@@ -235,9 +237,11 @@ export class Player {
     const how = { palm: q.palm ? q.press : 0, soft: Math.min(1, q.brush * 0.005 + (this.stage.bareTo ? 0.35 : 0)) };
     if (s.speaks()) {
       const n = this.p.steps.length;
-      const i = ((k % n) + n) % n;
-      const room = wordsIn(this.p, this.beatTime())[i];
-      return room ? s.say(strokeWord(this.p, i), t, q.power, room) : undefined;
+      const word = wordsIn(this.p, this.beatTime())[((k % n) + n) % n];
+      return word ? s.say(word, t, q.power) : undefined;
+    }
+    if (q.quiet) {
+      return s.rest(t);
     }
     if (q.kind === 2) {
       return s.chuck(t + late, q.power, q.up ? 1 : -1);
@@ -263,6 +267,10 @@ export class Player {
         );
       }
     });
+    // A staccato: soon after it both hands let the strings go silent.
+    if (q.short) {
+      s.rest(when(this.stage.endOf(k, 0.06 / (when(1) - when(0)))));
+    }
   }
 
   // Call once a frame.

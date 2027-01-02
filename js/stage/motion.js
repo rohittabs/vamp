@@ -2,7 +2,7 @@
 // These are methods of the Stage: see the end of stage.js.
 
 import { blendWood } from '../core/instruments.js';
-import { beatAtStroke, readMark, stringsOf, strokePower } from '../core/pattern.js';
+import { beatAtStroke, lengthOf, readMark, sounds, stringsOf, strokePower } from '../core/pattern.js';
 import { getHand } from './hand.js';
 import { PI, clamp, ease, mix, multiply, rotation, smooth, unit } from './math.js';
 import { TOP } from './places.js';
@@ -13,6 +13,8 @@ const MISS = 0;
 export const STRUM = 1;
 
 const CHUCK = 2;
+
+const REST = 3;
 
 // The hand goes through the strings faster than it turns around. How much faster depends on the stroke: a strum snaps, an accent snaps more, and a brush takes its time.
 // The ear likes a strum a little closer together than the eye does: tight says by how much. The two are never further apart than you can notice.
@@ -116,12 +118,15 @@ export const motion = {
 
   // All about stroke k. hits: the strings it plays, in that order. The bass or the treble strings depend on the chord, and so on the bar. lo, hi: outside of these the hand is off the strings.
   // An up strum only brushes the thin strings, then the hand leaves. A brush takes its time for all of them. clear: so long after the count, and before it, the hand has nothing to do with the strings.
+  // quiet: a rest. The hand comes down on the strings as it does for a chuck, only softly, and they are silent. If they are silent already, it swings past them like a ghost.
+  // short: a staccato. So long after the count the strings stop, if there is time for that: see endOf.
   stroke(k) {
     const l = this.song;
     const i = this.stepOf(k);
-    const kind = this.kind(k);
+    const quiet = this.kind(k) === REST;
+    const kind = !quiet ? this.kind(k) : this.ringsBefore(i) ? CHUCK : MISS;
     const bar = l && l.length ? this.barOf(k) % l.length : 0;
-    const key = `${kind}:${i}:${bar}`;
+    const key = `${quiet ? REST : kind}:${i}:${bar}`;
     if (this.known !== l) {
       this.known = l;
       this.cross = {};
@@ -146,6 +151,8 @@ export const motion = {
     const palm = kind === MISS ? this.between(i) : strum && m.palm;
     return (this.cross[key] = {
       kind,
+      quiet,
+      short: strum ? lengthOf(m) : 0,
       up,
       hits,
       part: m.part,
@@ -162,13 +169,24 @@ export const motion = {
     });
   },
 
+  // Does anything still ring when stroke i comes? After a strum, until something stops it.
+  ringsBefore(i) {
+    for (let j = 1; j < this.steps.length; j++) {
+      const k = this.stepOf(i - j);
+      if (this.steps[k]) {
+        return this.steps[k] === STRUM && !readMark(this.p.marks[k]).staccato;
+      }
+    }
+    return false;
+  },
+
   // A ghost between two palm mutes: the heel of the hand stays where it is. How hard it presses, or 0.
   between(i) {
     const n = this.steps.length;
     const near = (by) => {
       for (let j = 1; j < n; j++) {
         const k = this.stepOf(i + j * by);
-        if (this.steps[k]) {
+        if (sounds(this.steps[k])) {
           return this.steps[k] === STRUM ? readMark(this.p.marks[k]).palm : 0;
         }
       }
@@ -185,6 +203,7 @@ export const motion = {
     this.stays = false;
     this.prev = null;
     this.landed = null;
+    this.stilled = null;
     this.join = this.calm ? 0 : 1;
     this.joins = seconds || 0.16;
   },
@@ -282,6 +301,15 @@ export const motion = {
     return (q.times = list.map((at, n) => ({ string: q.hits[n], at: q.tight * unhurry(at, q.lean), n })));
   },
 
+  // When the staccato of stroke k ends, in strokes from the count. As early as it is written, but not before every string has been heard, and not
+  // after the next stroke has come to the strings. least: nobody is quicker than that. 0: no staccato.
+  endOf(k, least = 0) {
+    const { short } = this.stroke(k);
+    const last = short ? this.crossings(k).slice(-1)[0] : null;
+    const next = this.crossings(k + 1)[0];
+    return last ? Math.min(Math.max(short, least, last.at + 0.12), 0.94 + (next ? next.at : 0)) : 0;
+  },
+
   // How long after the count the swing brings the hand to the middle of the strings of stroke k, in strokes. Less than nothing: before the count.
   lean(k) {
     this.crossings(k);
@@ -321,13 +349,20 @@ export const motion = {
     }
   },
 
-  // The hand lands on the strings: they stop, and each one gets its cross.
-  mute(x) {
-    this.markX = x === undefined ? this.inst.cross : x;
+  // All strings stop: at a rest, or at the end of a staccato.
+  still() {
     this.str.forEach((q) => {
       q.a = Math.min(q.a, 0.05);
       q.d = 0;
       q.hook = 0;
+    });
+  },
+
+  // The hand lands on the strings: they stop, and each one gets its cross.
+  mute(x) {
+    this.markX = x === undefined ? this.inst.cross : x;
+    this.still();
+    this.str.forEach((q) => {
       q.mark = 1;
       q.flash = Math.max(q.flash, 0.18);
     });
@@ -558,10 +593,23 @@ export const motion = {
       const land = Math.round(e);
       if (e >= land && this.landed !== land) {
         this.landed = land;
-        this.mute();
+        if (now.quiet) {
+          this.still();
+        } else {
+          this.mute();
+        }
       }
     } else if (this.landed !== null && this.mode === 'swing') {
       this.landed = null;
+    }
+    // The end of a staccato, as soon as the pick has let go of the last string.
+    if (this.mode === 'swing') {
+      const last = Math.floor(e);
+      const ends = this.stroke(last).short && e - last >= this.endOf(last) && !this.str.some((s) => s.hook);
+      if (ends && this.stilled !== last) {
+        this.stilled = last;
+        this.still();
+      }
     }
     // While it plays, a jump over more than half of the way is no stroke. A finger can be that quick.
     const touches =

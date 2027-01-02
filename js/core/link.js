@@ -5,13 +5,12 @@
 //
 // The first digit says how the rest is written. Links live for years in chats and on sheets of paper: whoever changes anything below, or the order
 // of the ready patterns or the kinds of chords, gives new links another digit and goes on reading the old ones.
+//   1: the first links. 2: a pattern with rests or staccatos. Without them it is still a 1, so that a Vamp from before can open it as well.
 
 import { CHORD_KINDS, readChord } from './chords.js';
 import { FEWEST, MOST, WAYS, makePattern, readMark, writeMark } from './pattern.js';
 import { PRESETS, fitTempo } from './presets.js';
 import { LAST_FRET, OPEN_STRINGS } from './shapes.js';
-
-const FORMAT = '1';
 
 // Only letters and digits. Anything else can end a link too early, or become bold or cursive on the way.
 const LETTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -97,22 +96,26 @@ function readName(next, longest) {
 
 const AMOUNTS = 101;
 
+// By the first digit: how many kinds of strokes there are, and how many amounts of a staccato. Where there is only one, nothing is written.
+const SIZES = { 1: [3, 1], 2: [4, AMOUNTS] };
+const formatOf = (p) => (p.steps.includes(3) || p.marks.some((mark) => readMark(mark).staccato) ? '2' : '1');
+
 // How a stroke is played. Most of them have nothing special.
-function writeStroke(p, i) {
-  const { accent, palm, brush, part, loud } = readMark(p.marks[i]);
+function writeStroke(p, i, [kinds, shorts]) {
+  const { accent, palm, brush, part, loud, staccato } = readMark(p.marks[i]);
   const plain = !p.marks[i];
-  const more = [yes(accent), [palm, AMOUNTS], [brush, AMOUNTS], [part, 4], [loud ?? 0, AMOUNTS]];
-  return [[p.steps[i], 3], yes(p.dirs[i] !== p.own[i]), yes(!plain), ...(plain ? [] : more)];
+  const more = [yes(accent), [palm, AMOUNTS], [brush, AMOUNTS], [part, 4], [loud ?? 0, AMOUNTS], [staccato, shorts]];
+  return [[p.steps[i], kinds], yes(p.dirs[i] !== p.own[i]), yes(!plain), ...(plain ? [] : more)];
 }
 
-function readStroke(next) {
-  const kind = next(3);
+function readStroke(next, [kinds, shorts]) {
+  const kind = next(kinds);
   const turned = next(2) === 1;
   if (!next(2)) {
     return { kind, turned, mark: '' };
   }
-  const [accent, palm, brush, part, loud] = [2, AMOUNTS, AMOUNTS, 4, AMOUNTS].map(next);
-  return { kind, turned, mark: writeMark({ accent: accent === 1, palm, brush, part, loud: loud || null }) };
+  const [accent, palm, brush, part, loud, staccato] = [2, AMOUNTS, AMOUNTS, 4, AMOUNTS, shorts].map((n) => next(n));
+  return { kind, turned, mark: writeMark({ accent: accent === 1, palm, brush, part, loud: loud || null, staccato }) };
 }
 
 function writePattern(p) {
@@ -120,15 +123,15 @@ function writePattern(p) {
     [p.beats - FEWEST, MOST - FEWEST + 1],
     ...p.pers.map((per) => [WAYS.indexOf(per), WAYS.length]),
     yes(p.swing),
-    ...p.steps.flatMap((_, i) => writeStroke(p, i)),
+    ...p.steps.flatMap((_, i) => writeStroke(p, i, SIZES[formatOf(p)])),
   ];
 }
 
-function readPattern(next) {
+function readPattern(next, sizes) {
   const pers = times(next(MOST - FEWEST + 1) + FEWEST, () => WAYS[next(WAYS.length)]);
   const swing = next(2) === 1;
   const { own } = makePattern({ pers });
-  const strokes = own.map(() => readStroke(next));
+  const strokes = own.map(() => readStroke(next, sizes));
   return makePattern({
     pers,
     swing,
@@ -169,7 +172,7 @@ export function writeLink(what) {
   const { ready, name, look, pattern, bpm, inst, capo, song } = what;
   const at = PRESETS.findIndex(({ id }) => id === ready);
   const code =
-    FORMAT +
+    (at >= 0 ? '1' : formatOf(pattern)) +
     pack([
       yes(at >= 0),
       ...(at >= 0 ? [[at, 64]] : [[look, 64], ...writeName(name, LONGEST_NAME), ...writePattern(pattern)]),
@@ -199,7 +202,8 @@ export function readLink(hash) {
   if (sealOf(text) !== code.slice(-2)) {
     return broken;
   }
-  if (text[0] !== FORMAT) {
+  const sizes = SIZES[text[0]];
+  if (!sizes) {
     return newer;
   }
   const { next, empty } = unpack(text.slice(1));
@@ -212,7 +216,7 @@ export function readLink(hash) {
     const look = next(64);
     own.look = PRESETS[look] ? look : 0;
     own.name = readName(next, LONGEST_NAME);
-    own.pattern = readPattern(next);
+    own.pattern = readPattern(next, sizes);
   }
   const bpm = fitTempo(next(256), 70);
   const inst = INSTRUMENTS[next(INSTRUMENTS.length)];

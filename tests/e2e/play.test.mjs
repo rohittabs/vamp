@@ -48,20 +48,26 @@ describe('what is heard is what is written, and what you see', () => {
   it('slowly and fast, with swing, with a capo, and with everything a stroke can have', async () => {
     const all = ['>', 'm:80', '30', '', '>m', 'b:20', '', 'm'];
     // Some of the strings lie to one side, and still they fall on the count, for the ear and for the eye.
-    const some = ['L', 'H', 'b:100L', 'M', '>H', 'b:100H', 'bL', 'mM'];
+    const part = ['L', 'H', 'b:100L', 'M', '>H', 'b:100H', 'bL', 'mM'];
+    const short = ['s', '', '>s:80', 's:20', '', '', '', 'm:60s'];
     const page = await vamp.open({ width: 1280, height: 800 });
     for (const [bpm, inst, pers, swing, capo, marks = all] of [
-      [40, 'guitar', [2, 2, 2, 2], false, 0, some],
-      [40, 'ukulele', [2, 2, 2, 2], false, 0, some],
-      [70, 'guitar', [3, 4, 2, 4], true, 3, some],
+      [40, 'guitar', [2, 2, 2, 2], false, 0, part],
+      [40, 'ukulele', [2, 2, 2, 2], false, 0, part],
+      [70, 'guitar', [3, 4, 2, 4], true, 3, part],
       [30, 'guitar', [2, 4, 3, 2], true, 0],
       [240, 'guitar', [2, 2, 2, 2], false, 5],
       [240, 'ukulele', [2, 3], false, 0],
       [180, 'ukulele', [2, 2, 2], true, 7],
       [120, 'guitar', [6, 2, 6, 2], false, 9],
       [90, 'guitar', [8, 8, 4, 2, 2, 3], false, 2],
+      // With rests and staccatos.
+      [70, 'guitar', [2, 4, 3, 2], false, 0, short],
+      [100, 'ukulele', [3, 2, 4], true, 2, short],
+      [50, 'guitar', [8, 6, 2], false, 0, short],
     ]) {
-      const steps = Array.from({ length: pers.reduce((a, b) => a + b) }, (_, i) => [1, 1, 2, 1, 0, 1, 1][i % 7]);
+      const some = marks === short ? [1, 3, 1, 1, 3, 2, 0, 1, 3, 3] : [1, 1, 2, 1, 0, 1, 1];
+      const steps = Array.from({ length: pers.reduce((a, b) => a + b) }, (_, i) => some[i % some.length]);
       const pattern = { pers, swing, steps, marks };
       await page.evaluate((s) => localStorage.setItem('vamp.settings', JSON.stringify({ ...s, chords: 'G D Em' })), {
         bpm,

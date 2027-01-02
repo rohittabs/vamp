@@ -29,6 +29,13 @@ const counts = [
 const strokes = [
   ['Accent', { p: { per: 2, beats: 4, steps: all, marks: ['', '', '>', '', '', '', '>', ''] } }],
   [
+    'Staccato',
+    {
+      p: { per: 2, beats: 4, steps: [1, 0, 1, 1, 1, 0, 1, 1], marks: ['s:60', '', 's:60', '', 's:60', '', 's:60', ''] },
+      bpm: 76,
+    },
+  ],
+  [
     'Palm mute',
     { p: { per: 2, beats: 4, steps: all, marks: ['>', 'm:70', 'm:70', 'm:70', '>', 'm:70', 'm:70', 'm:70'] }, bpm: 84 },
   ],
@@ -54,7 +61,7 @@ const strokes = [
         per: 2,
         beats: 4,
         steps: [1, 0, 1, 1, 0, 1, 1, 1],
-        marks: ['>m:70b:40L', '', '>m:30H', 'M', '', 'b:60H', '>m:80M', ''],
+        marks: ['>m:70b:40L', '', '>m:30H', 'M', '', 'b:60H', '>m:80M', 's:60'],
       },
       bpm: 60,
     },
@@ -137,7 +144,7 @@ export const TOUR = {
     {
       cap: 'Every stroke',
       head: 'It is all in the details.',
-      text: 'Accents, palm mutes, brushes. Only some of the strings, or all of them. Soft, loud, and anything in between.',
+      text: 'Accents, staccatos, palm mutes, brushes. Only some of the strings, or all of them. Soft, loud, and anything in between.',
       s: { level: 'threes', bpm: 72 },
       tries: strokes,
       strip: 1,
@@ -245,14 +252,15 @@ export const TOUR = {
       picks: true,
     },
     {
-      name: 'Ghosts and chucks',
-      cap: 'Ghosts and chucks',
+      name: 'Ghosts, chucks and rests',
+      cap: 'Ghosts, chucks and rests',
       head: 'Nothing here is wrong.',
-      text: 'A ghost goes past the strings without a sound. A chuck lands on them and stops them. And if you drop the pick, it falls into the guitar. Tap the hole to shake it out.',
+      text: 'A ghost goes past the strings without a sound. A chuck lands on them and stops them. A rest is silence. And if you drop the pick, it falls into the guitar. Tap the hole to shake it out.',
       s: { level: 'chuck' },
       tries: [
         ['Chucks', { level: 'chuck' }],
         ['Ghosts', { level: 'miss' }],
+        ['Rests', { p: { per: 2, beats: 4, steps: [1, 3, 1, 1, 3, 1, 1, 3] }, bpm: 76 }],
       ],
       strip: true,
     },
@@ -309,10 +317,11 @@ export const TOUR = {
       tags: 4,
       rows: [
         ['Accent', 'It stands out.'],
-        ['Palm mute', 'Light to heavy. The hand rests at the bridge.'],
+        ['Staccato', 'Short, with silence after it.'],
+        ['Palm mute', 'Light to heavy, at the bridge.'],
         ['Brush', 'Slower and softer, a little or a lot.'],
-        ['Strings', 'All of them, or the bass, the middle or the treble.'],
-        ['Volume', 'From 5 to 100. Drag a bar or type the number.'],
+        ['Strings', 'Bass, middle, treble or all.'],
+        ['Volume', 'From 5 to 100. Drag or type.'],
       ],
       foot: 'They go together, and each one gets its label above the pick.',
     },
@@ -450,9 +459,9 @@ export const TOUR = {
       rows: [
         ['Guitar', 'Meta Steel Guitar and Karoryfer Shiny Guitar, CC0'],
         ['Ukulele', 'FreePats, recorded by Mateusz D\u0105browski, CC0'],
-        ['Voice', 'Rohit, who made Vamp'],
+        ['Voice', 'Kokoro, spoken by a computer, Apache License 2.0'],
         ['Hand', 'MakeHuman, CC0'],
-        ['Clefs', 'Bravura by Steinberg, Open Font License'],
+        ['Clefs, rests', 'Bravura by Steinberg, Open Font License'],
         ['Letters', 'Caprasimo and Figtree, Open Font License'],
       ],
       foot: 'Made by Rohit. Free for everyone, and open source.',

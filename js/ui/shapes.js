@@ -1,7 +1,8 @@
-// Shapes that are drawn again and again on every page: the pick, the logo and the clefs. A picture takes one with
+// Shapes that are drawn again and again on every page: the pick, the logo, the clefs and the rests. A picture takes one with
 // <use href="#pick"/>, and the style sheet gives it its colour.
 
 import { BRAND } from '../core/brand.js';
+import { RESTS } from '../core/rests.js';
 
 // The clefs, for strokes on some of the strings only. All of them are as big as they look best on a pick that is 100 high.
 // From the music font Bravura by Steinberg, SIL Open Font License 1.1: https://github.com/steinbergmedia/bravura
@@ -25,13 +26,14 @@ export function addShapes() {
   const clefs = Object.keys(CLEFS).map(
     (id) => `<path id="${id}" d="${CLEFS[id][1]}" transform="scale(${CLEFS[id][0]})"/>`,
   );
+  const rests = Object.keys(RESTS).map((name) => `<path id="rest-${name}" d="${RESTS[name]}"/>`);
   document.body.insertAdjacentHTML(
     'afterbegin',
     `<svg class="shapes" width="0" height="0" aria-hidden="true"><defs>
       <path id="pick" d="${pick}"/>
       <g id="mark"><path class="cut" d="${wedge}"/><path class="letters" d="${vee}"/></g>
       <g id="logo"><use href="#mark" transform="translate(${at[0]} ${at[1]}) scale(${at[2]})"/><path class="letters" d="${amp}"/></g>
-      ${clefs.join('')}
+      ${clefs.join('')}${rests.join('')}
     </defs></svg>`,
   );
 }

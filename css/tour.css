@@ -53,6 +53,7 @@
 .stroke b { display: block; margin-top: 5px; font: inherit; }
 .stroke span { display: flow-root; margin-bottom: 3px; font: 700 11.5px/1.12 var(--text); text-align: center; white-space: pre-line; }
 .stroke span svg { display: block; width: 13px; height: 9px; margin: 0 auto 1px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.stroke span .dot { height: 6px; margin: 1px auto 0; }
 
 /* The chords of a song. The one that sounds is dark, and so its picture is there in two colours. */
 .song { display: flex; gap: 8px; max-width: 520px; }

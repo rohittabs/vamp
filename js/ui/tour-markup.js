@@ -57,12 +57,13 @@ export const MARKUP = `
           </template>
           <div if="g.more.strip" class="strip {{ g.more.strip.look }}" role="{{ g.more.strip.role }}" aria-label="{{ g.more.strip.label }}" style="--row: {{ g.more.strip.row }}; --all: {{ g.more.strip.all }}">
             <button each="stroke in g.more.strip.strokes" class="stroke {{ stroke.look }}" aria-label="{{ stroke.label }}" disabled="{{ stroke.still }}" @click="stroke.tap">
-              <span if="stroke.over"><svg if="stroke.over.accent" viewBox="-8 -6 16 12" aria-hidden="true"><path d="M-6-4.2L6 0-6 4.2"/></svg>{{ stroke.over.words }}</span>
+              <span if="stroke.over"><svg if="stroke.over.accent" viewBox="-8 -6 16 12" aria-hidden="true"><path d="M-6-4.2L6 0-6 4.2"/></svg>{{ stroke.over.words }}<svg if="stroke.over.dot" class="dot" viewBox="-8 -4 16 8" aria-hidden="true"><path d="M0 0v.01" stroke-width="6.6"/></svg></span>
               <svg class="pick" viewBox="-44 -62 88 124" aria-hidden="true" style="--loud: {{ stroke.loud }}; --brush: 8">
                 <g class="turn">
                   <use class="body" href="#pick"/>
                   <path if="stroke.wave" class="wave" d="M0-40c12 5 12 10 0 15s-12 10 0 15 12 10 0 15-8 9 0 13 4 5 0 9"/>
                 </g>
+                <use if="stroke.rest" class="sign" href="#{{ stroke.rest }}"/>
                 <g class="mark">
                   <path if="stroke.chuck" class="cross" d="M-15-15L15 15M15-15L-15 15"/>
                   <use if="stroke.clef" href="#{{ stroke.clef }}"/>

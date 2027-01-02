@@ -242,32 +242,43 @@ describe('a stroke', () => {
     });
   }
 
-  it('is a word when a voice says it: on the beat, as loud as a strum, and over before the next one', async () => {
+  it('is a word when a voice says it: on the beat, as loud as a strum, and then comes the next one', async () => {
     const got = await page.evaluate(async (chord) => {
       const { record, loudness, strum } = window;
       const ring = (await record({ inst: 'guitar' }, (sound) => strum(sound, chord, 0.4, 0.8))).both;
       const strummed = await loudness(ring, 0.4, 0.13);
       const words = [];
       for (const word of ['down', 'up', 'chuck']) {
-        for (const room of [0.15, 0.3, 0.6]) {
+        for (const [next, room] of [
+          ['', 0],
+          ['down', 0.17],
+          ['up', 0.25],
+          ['chuck', 0.4],
+        ]) {
           const { both } = await record({ inst: 'guitar', kind: 'voice' }, (sound) => {
-            sound.say(word, 0.4, 0.8, room);
+            sound.say(next ? { word, after: next, room, number: true, place: 0 } : { word }, 0.4, 0.8);
+            if (next) {
+              sound.say({ word: next, number: false, place: 0.5 }, 0.4 + room, 0.8);
+            }
           });
-          const [ahead, hit, left] = [
-            await loudness(both, 0.2, 0.1),
-            await loudness(both, 0.4, 0.13),
-            await loudness(both, 0.4 + Math.max(room, 0.25), 0.1),
-          ];
-          words.push({ word, room, ahead, hit, left });
+          words.push({
+            about: `${word} ${next} ${room}`,
+            ahead: await loudness(both, 0.2, 0.1),
+            hits: [await loudness(both, 0.4, 0.13), await loudness(both, 0.4 + room, 0.13)],
+            left: await loudness(both, 0.9 + room, 0.1),
+          });
         }
       }
       return { strummed, words };
     }, CHORDS.guitar[0]);
-    got.words.forEach(({ word, room, ahead, hit, left }) => {
-      const text = `${word}, ${room} s: ${[ahead, hit, left].map(Math.round)} dB, and a strum has ${Math.round(got.strummed)}`;
-      assert.ok(ahead < hit - 30, `it does not begin too early: ${text}`);
-      assert.ok(Math.abs(hit - got.strummed) < 8, `it is as loud as a strum: ${text}`);
-      assert.ok(left < hit - 12, `it is over: ${text}`);
+    got.words.forEach(({ about, ahead, hits, left }) => {
+      const text = `${about}: ${[ahead, ...hits, left].map(Math.round)} dB, and a strum has ${Math.round(got.strummed)}`;
+      assert.ok(ahead < hits[0] - 30, `it does not begin too early: ${text}`);
+      assert.ok(
+        hits.every((hit) => Math.abs(hit - got.strummed) < 8),
+        `it is as loud as a strum: ${text}`,
+      );
+      assert.ok(left < hits[1] - 20, `it is over: ${text}`);
     });
   });
 

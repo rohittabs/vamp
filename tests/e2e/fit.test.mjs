@@ -237,8 +237,8 @@ async function measureApp(making) {
   };
   const labels = {
     '': [''],
-    ' with labels': ['>', 'm', '', 'mL', '', 'b'],
-    ' with all labels': ['>m:80b:30L', 'm:80M', '>', '>b:70H', '', '>m:100b:100M'],
+    ' with labels': ['>', 'm', '', 'mL', 's', 'b'],
+    ' with all labels': ['>m:80b:30s:30L', 'm:80M', '>s', '>b:70H', '', '>m:100b:100s:100M'],
   };
   if (making) {
     screen.makeNew();
@@ -254,7 +254,7 @@ async function measureApp(making) {
           makePattern({
             pers,
             swing: pattern.endsWith('swing'),
-            steps: Array.from({ length: n }, (_, i) => [1, 1, 2, 1, 0, 1][i % 6]),
+            steps: Array.from({ length: n }, (_, i) => [1, 1, 2, 1, 0, 1, 3][i % 7]),
             marks: Array.from({ length: n }, (_, i) => marks[i % marks.length]),
           }),
         );

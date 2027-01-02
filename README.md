@@ -22,10 +22,11 @@ No account, no ads, no tracking. What you make stays on your own device.
 
 - **A hand you can copy.** It keeps moving, down and up, just like yours should. Look down at the strings with your own eyes, or see it from the front. For right and left hands, in six skin tones.
 - **Nothing is wrong.** When the hand goes past the strings and nothing sounds, that is a ghost. When it lands on them and stops them, that is a chuck. Both belong to the rhythm.
+- **Rests.** Silence, with the sign that sheet music has for 8ths, 16ths and 32nds. After a ghost the strings ring on, and at a rest they stop.
 - **Thirteen patterns.** From four slow downs to 32nd notes. Every pattern has its own pick and its own colour.
 - **Make your own.** Two to six beats, and every beat counted its own way: 8ths, triplets, 16ths, 32nds, with swing or without. Give it a name, and it keeps its speed, its chords and its capo.
 - **Share it.** Every pattern can become a short link. Send it to a student, and Vamp opens with your strokes, your chords, your capo and your speed. The pattern is in the link itself, so nothing is uploaded.
-- **Every stroke.** Accent, palm mute from light to heavy, brush from a little to a lot, only the bass, middle or treble strings, and a volume of its own. When they come together, each one gets its label above the pick.
+- **Every stroke.** Accent, staccato from short to very short, palm mute from light to heavy, brush from a little to a lot, only the bass, middle or treble strings, and a volume of its own. When they come together, each one gets its label above the pick.
 - **Pick or fingers.** Down with the nails of the middle and ring finger, up with the nail of the thumb. The hand shows you how.
 - **Guitar or ukulele.** The strings, the chord shapes, the sound and the capo all change with it.
 - **Three ways to hear it.** The strings, recorded from real instruments. Only the rhythm, when your other hand lies flat on the strings. Or a voice that says every stroke: down, up, chuck.
@@ -156,13 +157,13 @@ A new pattern goes into `js/core/presets.js`. Run `node tools/pictures.mjs` afte
 
 - Guitar: [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound) and [Karoryfer Shiny Guitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), CC0
 - Ukulele: [FreePats](https://github.com/freepats/ukulele1), recorded by Mateusz Dąbrowski, CC0
-- The voice: [Rohit](https://github.com/rohittabs), who made Vamp. It is only for Vamp, so please ask before you use it anywhere else
+- The voice: spoken by a computer with [Kokoro](https://github.com/hexgrad/kokoro), [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 - The hand: [MakeHuman](http://www.makehumancommunity.org/), CC0
-- Clefs: [Bravura](https://github.com/steinbergmedia/bravura) by Steinberg, [SIL Open Font License](assets/fonts/Bravura-OFL.txt)
+- Clefs and rests: [Bravura](https://github.com/steinbergmedia/bravura) by Steinberg, [SIL Open Font License](assets/fonts/Bravura-OFL.txt)
 - Letters: [Caprasimo](assets/fonts/Caprasimo-OFL.txt) and [Figtree](assets/fonts/Figtree-OFL.txt), SIL Open Font License
 
 What was done to the recordings is written in [assets/sounds](assets/sounds/README.md).
 
 ## License
 
-[MIT](LICENSE), except for the voice in `assets/sounds/voice`, which stays Rohit's own. Made by [Rohit](https://github.com/rohittabs).
+[MIT](LICENSE). Made by [Rohit](https://github.com/rohittabs).

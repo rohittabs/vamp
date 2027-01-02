@@ -348,7 +348,8 @@ export class Stage {
     }
   }
 
-  // Around the hole every stroke has a part of the ring, from halfway to the one before to halfway to the next. edges: where they begin, and where the last one ends.
+  // Around the hole every stroke has a part of the ring, from halfway to the one before to halfway to the next. At a rest it is empty.
+  // edges: where they begin, and where the last one ends.
   setPattern(p) {
     const t = p.flat.t;
     const n = p.steps.length;
@@ -359,7 +360,7 @@ export class Stage {
     this.dirs = p.dirs;
     this.cross = {};
     for (let i = 0; i < 48; i++) {
-      out.push(i < n ? at[i] : 9, i < n ? p.steps[i] : 0);
+      out.push(i < n ? at[i] : 9, i >= n ? 0 : p.steps[i] === 3 ? -1 : p.steps[i]);
     }
     this.parts = out;
     this.edges = at.concat(1 + at[0]);
@@ -378,6 +379,7 @@ export class Stage {
     this.cross = {};
     this.prev = null;
     this.landed = null;
+    this.stilled = null;
     this.str = to.strings.map((s) => ({ s, d: 0, x: 0, a: 0, flash: 0, hook: 0, mark: 0 }));
     if (now || !from || this.calm) {
       this.turn = 1;

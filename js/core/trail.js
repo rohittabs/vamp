@@ -1,8 +1,9 @@
 // The path of the hand over the strings, as a picture: up and down, with a pick wherever it met them, a cross where it
-// stopped them, and a ghost where it did not touch them.
+// stopped them, a ghost where it did not touch them, and the sign of a rest where they were silent.
 
 import { BRAND } from './brand.js';
-import { countOf, strokesAtBeat } from './pattern.js';
+import { countOf, restAt, strokesAtBeat } from './pattern.js';
+import { RESTS } from './rests.js';
 
 // The picture is as wide as a phone. LINE is where the strings are, SWING how far the hand goes, LEFT where the first stroke is, and
 // LONG how much room all strokes have together.
@@ -84,14 +85,20 @@ export function drawTrail(p, colours) {
     },
   ];
   const picks = Array.from({ length: strokes }, (_, i) => {
-    const { fill, edge, sign } = looks[p.steps[i]];
     const up = p.dirs[i];
-    const count = countOf(p, i);
+    const count = letters(countOf(p, i), x(times[i]), 190, p.first.includes(i) ? 22 : 19, colours.fg);
+    const place = `transform="translate(${x(times[i]).toFixed(1)} ${LINE}) scale(${scale})"`;
+    if (p.steps[i] === 3) {
+      // The line goes past behind it.
+      const sign = `<path d="${RESTS[restAt(p, i)]}"`;
+      return `<g ${place}>${sign} fill="${colours.body}" stroke="${colours.body}" stroke-width="26" stroke-linejoin="round"/>${sign} fill="${colours.fg}"/></g>${count}`;
+    }
+    const { fill, edge, sign } = looks[p.steps[i]];
     // What lies behind a ghost would shine through it.
-    return `<g transform="translate(${x(times[i]).toFixed(1)} ${LINE}) scale(${scale})">
+    return `<g ${place}>
       <g${up ? ' transform="rotate(180)"' : ''} stroke-width="6"><path d="${BRAND.pick}" fill="${colours.body}"/><path d="${BRAND.pick}" fill="${fill}" stroke="${edge}"/></g>
       <g transform="translate(0 ${up ? 15 : -15})">${sign}</g></g>
-      ${letters(count, x(times[i]), 190, p.first.includes(i) ? 22 : 19, colours.fg)}`;
+      ${count}`;
   });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDE} ${HIGH}">
     <polyline points="${line.join(' ')}" fill="none" stroke="${colours.trail}" stroke-width="4" stroke-linecap="round"/>${picks.join('')}</svg>`;

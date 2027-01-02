@@ -81,13 +81,13 @@ function prepare({ flat, stored }) {
     return window.run(0.02, true);
   };
 
-  // A sound card that writes down everything. heard: the strings. chucks and knocks: only times. seen: the strings that the pick lets
-  // go of in the picture, and stops: when the hand lands on all of them there. It counts from now on.
+  // A sound card that writes down everything. heard: the strings. chucks, knocks and rests (when all strings go silent): only times. seen: the
+  // strings that the pick lets go of in the picture, and stops: when the hand lands on all of them there. It counts from now on.
   window.listen = () => {
     const { sound, stage } = window.vamp.engine;
     const began = now;
     const time = () => (now - began) / 1000;
-    const notes = { heard: [], chucks: [], knocks: [], words: [], seen: [], stops: [] };
+    const notes = { heard: [], chucks: [], knocks: [], words: [], rests: [], seen: [], stops: [] };
     Object.assign(sound, {
       ctx: {
         get currentTime() {
@@ -105,7 +105,8 @@ function prepare({ flat, stored }) {
       chuck: (at) => notes.chucks.push(at),
       knock: (at) => notes.knocks.push(at),
       speaks: () => sound.kind === 'voice',
-      say: (word, at) => notes.words.push({ word, at }),
+      rest: (at) => notes.rests.push(at),
+      say: ({ word }, at) => notes.words.push({ word, at }),
     });
     ['damp', 'hush', 'whoosh', 'rattle'].forEach((name) => {
       sound[name] = () => {};
@@ -296,14 +297,14 @@ export async function setup(server) {
 export async function playBars(bars) {
   const { engine, screen } = window.vamp;
   const { player, stage } = engine;
-  const { beatAtStroke, strokeWord, wordsIn } = await import('/js/core/pattern.js');
+  const { beatAtStroke, lengthOf, readMark, strokeWord, wordsIn } = await import('/js/core/pattern.js');
   window.listen();
   screen.playStop();
   const p = player.p;
   const beat = 60 / player.bpm;
   const lead = player.lead() * p.beats;
   const { hear } = screen.state;
-  const rooms = wordsIn(p, beat);
+  const said = wordsIn(p, beat);
   await window.run((lead + (bars + 0.5) * p.beats) * beat);
   const start = player.anchor.t - player.anchor.g * beat;
   const wrong = [];
@@ -325,7 +326,7 @@ export async function playBars(bars) {
     const strings = during(window.heard, k);
     const chucks = during(window.chucks, k);
     const words = during(window.words, k).map(({ word }) => word);
-    const word = hear === 'voice' && rooms[i] ? strokeWord(p, i) : '';
+    const word = hear === 'voice' && said[i] ? strokeWord(p, i) : '';
     if (words.join() !== word) {
       say(`the voice says "${words}" and not "${word}"`);
     }
@@ -357,6 +358,22 @@ export async function playBars(bars) {
     if (chucks.length !== (p.steps[i] === 2 ? 1 : 0)) {
       say(`${chucks.length} chucks`);
     }
+  }
+  // All strings go silent on every rest, and when a staccato ends: about when it says, after its last string and before the next stroke.
+  const silent = [];
+  for (let k = 0; hear !== 'voice' && k < bars * p.steps.length; k++) {
+    const i = k % p.steps.length;
+    const short = p.steps[i] === 1 && lengthOf(readMark(p.marks[i]));
+    const at = timeOf(k + (short || 0));
+    const last = Math.max(...during(window.heard, k).map((x) => x.at));
+    const next = Math.min(timeOf(k + 1), ...during(window.heard, k + 1).map((x) => x.at));
+    if (p.steps[i] === 3 || short) {
+      silent.push(short ? [Math.max(at - 0.1, last), Math.min(at + 0.1, next)] : [at - 0.03, at + 0.03]);
+    }
+  }
+  const early = window.rests.filter((at) => at < start + bars * p.beats * beat - 0.05);
+  if (early.length > silent.length || !silent.every(([from, to]) => window.rests.some((x) => x > from && x < to))) {
+    wrong.push(`silent at ${early} and not between ${silent.join(' and ')}`);
   }
   // Every string sounds at the moment when the pick lets go of it. A slow strum sounds a little tighter than it looks, and a frame can be late.
   // With less than four frames for a stroke nobody can see every string.

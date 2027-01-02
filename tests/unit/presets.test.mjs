@@ -98,7 +98,10 @@ test('a pattern of your own is dressed like one of ours', () => {
   assert.equal(l.hint, 'Down chuck up.');
   const { src, ratio } = miniPicture(l.pattern, '#123456');
   assert.ok(ratio > 1 && !/NaN|undefined/.test(src));
-  assert.equal(TOOLS.length, 7);
+  assert.equal(TOOLS.length, 9);
+  // A rest has its sign there too.
+  const quiet = miniPicture(makePattern({ per: 4, beats: 2, steps: [1, 3, 1, 1, 3, 2, 0, 1] }), '#123456').src;
+  assert.ok(!/NaN|undefined/.test(quiet));
 });
 
 test('the path of the hand shows as many beats as can be told apart', () => {

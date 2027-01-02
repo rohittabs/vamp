@@ -458,9 +458,10 @@ export class Tour extends View {
           label: strokeName(p, i, m),
           count: countOf(p, i),
           loud: m.loud === null ? 1 : (0.6 + m.loud * 0.005).toFixed(3),
-          over: (words.some(Boolean) || m.accent) && {
+          over: (words.some(Boolean) || m.accent || m.staccato) && {
             accent: m.accent,
             words: words.filter(Boolean).join('\n'),
+            dot: m.staccato,
           },
           still: !make,
           tap: () => this.tap(i),

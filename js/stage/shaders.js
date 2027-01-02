@@ -47,7 +47,7 @@ export const FS_BODY = [
   '  float far=smoothstep(7.,30.,length(q*vec2(.62,1.)-vec2(3.,2.)))*.13;',
   '  float shade=1.-(1.-s*.52)*(1.-ss*.30)*(1.-far);',
   '  float dim=shade*.62; vec4 c=vec4(uInk*dim,dim);',
-  // rosette: one inlay for each stroke of the pattern. Chucks are crosses.
+  // rosette: one inlay for each stroke of the pattern. Chucks are crosses, and a rest is a gap.
   '  float rr=r/uR; if(uRing>.05&&rr>.98&&rr<1.24){',
   '    float a=atan(h.x,h.y)/6.28318; a=a<0.?a+1.:a; a=a>=1.+uPart[0].x?a-1.:a; float id=0.; float f=.5; float len=1.; float kind=0.; float pw=w/uR;',
   '    float from=0.,to=1.; for(int i=0;i<24;i++){ vec4 pt=uPart[i]; if(a>=pt.x){ from=pt.x; kind=pt.y; id=float(i)*2.; } if(a>=pt.z){ from=pt.z; kind=pt.w; id=float(i)*2.+1.; } }',
@@ -58,7 +58,7 @@ export const FS_BODY = [
   '    vec3 col=mix(uLine,uInlay,on); float quiet=uLine.r>.5?.34:.14; float al=mix(quiet,1.,on); al=mix(al,1.,lit); col=mix(col,uLine,lit*.75);',
   '    if(kind>1.5){ vec2 x=vec2((f-.5)*len,(rr-1.12)*uR); float cr=abs(abs(x.x)-abs(x.y))*.7071-.075; float bx=max(abs(x.x),abs(x.y))-.25; float cross=(1.-smoothstep(-w,w,cr))*(1.-smoothstep(-w,w,bx)); al=mix(quiet*seg*band,1.,cross); col=mix(uLine,mix(uInlay,uLine,lit*.75),cross); }',
   '    else al*=seg*band;',
-  '    al*=step(.9,uRing); col*=1.-s*.42; c=over(vec4(col*al,al),c);',
+  '    al*=step(.9,uRing)*step(-.5,kind); col*=1.-s*.42; c=over(vec4(col*al,al),c);',
   '    float line=(1.-smoothstep(w,w*2.2,abs(rr-1.045)*uR-.018))+(1.-smoothstep(w,w*2.2,abs(rr-1.195)*uR-.018));',
   '    line=clamp(line,0.,1.)*.85*min(1.,uRing*2.); vec3 lc=uLine*(1.-s*.42); c=over(vec4(lc*line,line),c);',
   '  }',

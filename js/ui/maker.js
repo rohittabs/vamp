@@ -9,8 +9,10 @@ import {
   naturalVolume,
   noteNameOf,
   recount,
+  restAt,
   samePattern,
   setBeats,
+  sounds,
   strokeWord,
   surprisePattern,
 } from '../core/pattern.js';
@@ -182,10 +184,11 @@ export const makerPart = {
     const m = marks[i];
     const where = p.first[b] === i ? `Beat ${b + 1}` : `${countOf(p, i)} of ${b + 1}`;
     const what = [
-      strokeWord(p, i) || 'ghost',
+      strokeWord(p, i) || (p.steps[i] ? `${restAt(p, i)} rest` : 'ghost'),
       m.palm && `palm ${m.palm}`,
       m.brush && `brush ${m.brush}`,
-      p.steps[i] && `volume ${m.loud ?? naturalVolume(p, i)}`,
+      m.staccato && `staccato ${m.staccato}`,
+      sounds(p.steps[i]) && `volume ${m.loud ?? naturalVolume(p, i)}`,
     ];
     return `${where}: ${what.filter(Boolean).join(', ')}.`;
   },

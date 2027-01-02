@@ -172,6 +172,9 @@
   .count small { font-size: 10px; }
   .app .kit button { height: 42px; }
 }
+@media (max-width: 350px) {
+  .app .kit button { font-size: 9.5px; letter-spacing: -0.01em; }
+}
 /* The narrowest of all: the outer screen of the first phones that open like a book, 280 wide, and phones whose browser makes every page larger. */
 @media (max-width: 319px) {
   .app { --high: min(13 * var(--cw), 9.4 * var(--ch)); }
@@ -190,8 +193,9 @@
   .extra { gap: 4px; }
   .app .stepper .pill { padding: 0; width: 26px; }
   .stepper span { min-width: 43px; font-size: 13.5px; }
-  .kit { grid-template-columns: repeat(7, auto); gap: 1px; }
-  .app .kit button { font-size: 10px; }
+  .kit { gap: 1px; }
+  .kit svg { width: 22px; }
+  .app .kit button { font-size: 9px; }
   .app .recount { border-radius: 14px; }
   .app .kind { font-size: 11px; }
   .app p.kind { justify-content: flex-start; padding-right: 0; }
@@ -264,7 +268,7 @@
   .left-handed .make > .name-row { padding-left: max(0px, 100% - 520px); padding-right: 0; }
   .make > .tip { display: none; }
   .beside { display: flex; align-items: center; gap: 8px; margin-left: 6px; white-space: nowrap; }
-  .app .kit { grid-template-columns: repeat(7, minmax(76px, 1fr)); }
+  .app .kit button { min-width: min(68px, 4.85 * var(--cw)); }
   .row.extra { justify-content: flex-start; }
   .side, .extra { justify-self: start; box-sizing: border-box; max-width: max(60 * var(--cw), min(66 * var(--cw), 600px)); }
   .editing .side { max-width: none; }
@@ -307,9 +311,14 @@
   .count .long { display: none; }
   .app .count button { padding: 0 9px; font-size: 20px; }
 }
+/* Narrow buttons need corners that are less round, or the words stand in them. */
+@media (min-aspect-ratio: 11 / 10) and (max-width: 1399px) {
+  .app .kit { border-radius: 16px; }
+  .app .kit button { border-radius: 12px; }
+}
 @media (min-aspect-ratio: 11 / 10) and (max-width: 1199px) {
   .app { --tempo: 262px; }
-  .app .kit { grid-template-columns: repeat(7, minmax(52px, 1fr)); }
+  .app .kit button { min-width: min(44px, 3.9 * var(--cw)); font-size: min(11.5px, 1.05 * var(--cw)); }
   .kit .long, .count .long { display: none; }
   .kit .short { display: inline; }
   .app .make .pill, .app .extra .pill { padding: 0 17px; font-size: 17px; }
@@ -353,8 +362,7 @@
   .app .make .count button { padding: 0 2px; font-size: min(18px, 2 * var(--cw)); }
   .count small { font-size: min(12px, 1.5 * var(--cw)); line-height: 1.05; letter-spacing: -0.01em; }
   .tail { display: block; }
-  .app .kit { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .app .kit button { font-size: min(11.5px, 1.5 * var(--cw)); letter-spacing: -0.01em; }
+  .app .kit button { min-width: 0; font-size: min(11.5px, 1.45 * var(--cw)); letter-spacing: -0.01em; }
   .dice .long { display: none; }
   .extra { gap: 8px; max-width: calc(100 * var(--cw) - 2 * var(--pad)); }
   .beside { flex: 1 1 0; min-width: 0; }
@@ -430,10 +438,10 @@
   .make { gap: 8px; }
   .app .make .count button { height: 40px; padding: 0 min(6px, 0.6 * var(--cw)); font-size: min(15.5px, calc((100 * var(--cw) - 2 * var(--pad)) * 0.0185)); }
   .count small { font-size: 11px; }
-  .app .kit { border-radius: 18px; grid-template-columns: repeat(7, minmax(47px, 1fr)); }
+  .app .kit { border-radius: 18px; }
   .kit .long { display: none; }
   .kit .short { display: inline; }
-  .app .kit button { height: 40px; gap: 1px; font-size: 10.5px; }
+  .app .kit button { min-width: 0; height: 40px; padding: 0 3px; gap: 1px; font-size: 10.5px; }
   .kit svg { height: 19px; }
   .app .recount { height: calc(var(--count-size) * 1.18 + 10px); }
   .recount .kind { display: none; }
@@ -489,8 +497,8 @@
   .make { row-gap: 6px; }
   .make > .row ~ .row ~ .row { flex: 0 0 100%; }
   .kit { padding: 2px; }
-  .app .kit button { flex-direction: row; gap: 4px; height: 34px; }
-  .kit svg { height: 17px; width: 22px; }
+  .app .kit button { flex-direction: row; gap: 3px; height: 34px; padding: 0; }
+  .kit svg { height: 17px; width: 19px; }
   /* The neck of the guitar can lie behind the name here, so the name stands on something. */
   .editing .make > .name-row { width: min(400px, 100 * var(--cw) - 2 * var(--pad)); padding-left: 4px; border-radius: 22px; background: rgba(var(--over-rgb), 0.93); }
   .app .name-row input.title { border-bottom-color: transparent; }
@@ -520,7 +528,7 @@
 /* What a computer shows when it enlarges a page four times: 320 by 256. */
 @media (min-aspect-ratio: 11 / 10) and (max-width: 419px) {
   .top > h1, .app .three { display: none; }
-  .app .kit { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+  .app .kit { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0; }
   .make > .row { flex: 0 0 100%; }
   .app .make .count button { padding: 0 2px; font-size: 12.5px; }
   .faders .extra > :not(.beside) { display: none; }
