@@ -81,7 +81,8 @@ async function studio() {
   };
 
   // How many cents the note is away from where it should be, at most 60. 100 cents are one fret. It looks at three quarters of a second,
-  // and for these low notes every eighth number is enough.
+  // and for these low notes every eighth number is enough. The ear follows several partials of a string at once: on a real guitar the
+  // wood pulls the lowest ones a little away.
   window.centsOff = (sound, from, note) => {
     const long = Math.round((0.75 * RATE) / 8);
     const start = Math.round(from * RATE);
@@ -90,7 +91,7 @@ async function studio() {
       return x * (1 - Math.cos((2 * Math.PI * i) / long));
     });
     const frequency = 440 * 2 ** ((note - 69) / 12);
-    const fit = (cents) => [1, 2].reduce((all, k) => all + strength(few, k * frequency * 2 ** (cents / 1200)), 0);
+    const fit = (cents) => [1, 2, 3, 4].reduce((all, k) => all + strength(few, k * frequency * 2 ** (cents / 1200)), 0);
     let best = 0;
     for (const [step, most] of [
       [12, 5],

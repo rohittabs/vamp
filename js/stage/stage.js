@@ -390,7 +390,8 @@ export class Stage {
     }
   }
 
-  // The notes of the chord under stroke k, and which strings ring at this moment: a chord can leave some of them out.
+  // The notes of the chord under stroke k, and which strings ring at this moment: a chord can leave some of them out. A hand that lies flat on
+  // the strings leaves none out.
   barOf(k) {
     return this.lead ? Math.max(0, Math.floor(k / this.steps.length)) : 0;
   }
@@ -398,7 +399,10 @@ export class Stage {
   rings(i) {
     const l = this.song;
     return (
-      !l || !l.length || l[(this.mode === 'swing' ? this.barOf(Math.round(this.e)) : this.bar) % l.length][i] !== null
+      this.dead ||
+      !l ||
+      !l.length ||
+      l[(this.mode === 'swing' ? this.barOf(Math.round(this.e)) : this.bar) % l.length][i] !== null
     );
   }
 

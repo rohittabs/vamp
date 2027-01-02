@@ -355,7 +355,7 @@ export class Engine {
       s.mute();
     } else {
       q.hits.forEach((j) => {
-        if (notes[j] !== null) {
+        if (notes[j] !== null || s.dead) {
           s.ringString(j, q.power * (q.palm ? 0.4 : 1), s.inst.spot);
         }
       });
@@ -655,7 +655,7 @@ export class Engine {
       this.sound.chuck(at, 0.8, up ? 1 : -1);
     } else {
       (up ? s.inst.up : s.inst.strings.map((q, i) => i)).forEach((i) => {
-        if (notes[i] !== null) {
+        if (notes[i] !== null || s.dead) {
           this.sound.play(i, at + n * 0.008, 0.8 - n * 0.025, up ? 1 : -1, notes[i], how);
           n++;
         }

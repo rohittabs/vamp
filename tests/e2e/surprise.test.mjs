@@ -99,7 +99,7 @@ async function lookAtIt() {
     screen.openSheet('');
   }
   await run(0.2);
-  const { pattern, bpm, inst, capo, song, id, list, front, left, tone, dark, mono, bare, click } = screen.state;
+  const { pattern, bpm, inst, capo, song, id, list, front, left, tone, dark, mono, bare, click, hear } = screen.state;
   const wrong = [];
   const count = (selector) => document.querySelectorAll(selector).length;
   if (count('.beat') !== pattern.pers.length || count('.step, .level') !== pattern.steps.length) {
@@ -108,7 +108,13 @@ async function lookAtIt() {
   if (count('.chord') + (document.querySelector('.more') ? 1 : 0) < Math.min(song.length, 2)) {
     wrong.push('chords are missing');
   }
-  if (engine.p !== pattern || engine.player.bpm !== bpm || engine.inst !== inst || engine.capoAt !== capo) {
+  if (
+    engine.p !== pattern ||
+    engine.player.bpm !== bpm ||
+    engine.inst !== inst ||
+    engine.capoAt !== capo ||
+    engine.sound.kind !== hear
+  ) {
     wrong.push('the guitar plays something else');
   }
   if (bpm < 30 || bpm > 240 || capo < 0 || !song.length || song.length > 12) {
@@ -116,7 +122,7 @@ async function lookAtIt() {
   }
   const { pers, steps, dirs, marks, swing } = pattern;
   const kept = { pers, steps, dirs, marks, swing: !!swing, bpm, inst, capo, id, front, left, tone, dark, mono, bare };
-  return { wrong, kept: { ...kept, click, patterns: list.length } };
+  return { wrong, kept: { ...kept, click, hear, patterns: list.length } };
 }
 
 it(`${PAGES.length * ROUNDS * PRESSES} presses`, async () => {

@@ -291,16 +291,19 @@ export async function setup(server) {
 
 /* ---------- what many tests ask ---------- */
 
-// For page.evaluate: presses Play, lets it play some bars, and compares all of it with what is written. Gives back what is wrong.
+// For page.evaluate: presses Play, lets it play some bars, and compares all of it with what is written. Gives back what is wrong. It knows all
+// three ways to hear a pattern: strings that ring, strings under a hand that lies on all of them, and a voice that says the strokes.
 export async function playBars(bars) {
   const { engine, screen } = window.vamp;
   const { player, stage } = engine;
-  const { beatAtStroke } = await import('/js/core/pattern.js');
+  const { beatAtStroke, strokeWord, wordsIn } = await import('/js/core/pattern.js');
   window.listen();
   screen.playStop();
   const p = player.p;
   const beat = 60 / player.bpm;
   const lead = player.lead() * p.beats;
+  const { hear } = screen.state;
+  const rooms = wordsIn(p, beat);
   await window.run((lead + (bars + 0.5) * p.beats) * beat);
   const start = player.anchor.t - player.anchor.g * beat;
   const wrong = [];
@@ -321,10 +324,21 @@ export async function playBars(bars) {
     const say = (what) => wrong.push(`stroke ${k + 1}: ${what}`);
     const strings = during(window.heard, k);
     const chucks = during(window.chucks, k);
+    const words = during(window.words, k).map(({ word }) => word);
+    const word = hear === 'voice' && rooms[i] ? strokeWord(p, i) : '';
+    if (words.join() !== word) {
+      say(`the voice says "${words}" and not "${word}"`);
+    }
+    if (hear === 'voice') {
+      if (strings.length + chucks.length) {
+        say('the strings sound while the voice speaks');
+      }
+      continue;
+    }
     if (p.steps[i] === 1) {
       // Up, only the last strings. But a brush goes over all of them, and when somebody chose the strings, those are meant.
       const some = up && !/[bLMH]/.test(p.marks[i]);
-      const ring = (some ? stage.inst.up : chord.map((_, j) => j)).filter((j) => chord[j] !== null);
+      const ring = (some ? stage.inst.up : chord.map((_, j) => j)).filter((j) => hear === 'muted' || chord[j] !== null);
       const got = strings.map((x) => x.string).sort((a, b) => a - b);
       if (/[LMH]/.test(p.marks[i])) {
         // Only the bass, the middle or the treble strings: which ones is up to the chord.
@@ -347,7 +361,7 @@ export async function playBars(bars) {
   // Every string sounds at the moment when the pick lets go of it. A slow strum sounds a little tighter than it looks, and a frame can be late.
   // With less than four frames for a stroke nobody can see every string.
   const stroke = beat / Math.max(...p.pers);
-  const left = [...window.seen];
+  const left = hear === 'voice' ? [] : [...window.seen];
   const end = window.time() - 0.2;
   let far = { by: 0 };
   window.heard.forEach((x) => {

@@ -29,6 +29,22 @@ describe('what is heard is what is written, and what you see', () => {
     });
   }
 
+  for (const [hear, inst] of [
+    ['muted', 'guitar'],
+    ['voice', 'ukulele'],
+  ]) {
+    it(`all ${PRESETS.length} patterns, and you hear ${hear === 'voice' ? 'a voice' : 'muted strings'}`, async () => {
+      const wrong = [];
+      await each(PRESETS, async ({ id, name, bpm }) => {
+        const page = await vamp.open({ settings: { inst, id, hear, bpm: bpm * 1.5 } });
+        const found = await page.evaluate(playBars, 2);
+        wrong.push(...found.map((what) => `${name}, ${what}`), ...page.errors);
+        await page.context().close();
+      });
+      assert.deepEqual(wrong, []);
+    });
+  }
+
   it('slowly and fast, with swing, with a capo, and with everything a stroke can have', async () => {
     const all = ['>', 'm:80', '30', '', '>m', 'b:20', '', 'm'];
     // Some of the strings lie to one side, and still they fall on the count, for the ear and for the eye.
