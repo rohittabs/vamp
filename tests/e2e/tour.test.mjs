@@ -62,7 +62,8 @@ async function misfits() {
   const look = (name) => {
     const page = screen.at();
     const say = (what) => wrong.push(`${name}: ${what}`);
-    const higher = page.offsetHeight - scroller.clientHeight;
+    // What is explained in plain words comes below the first window, and may be as long as it likes.
+    const higher = page.querySelector('.first').offsetHeight - Math.ceil(scroller.clientHeight);
     const room = boxOf(page.querySelector('.words')).top - boxOf(top).bottom;
     if (page.scrollWidth > window.innerWidth + 1) {
       say(`too wide by ${page.scrollWidth - window.innerWidth}`);
@@ -76,7 +77,7 @@ async function misfits() {
     if (room < 0) {
       say('the words begin under the buttons at the top');
     }
-    const cut = [...page.querySelectorAll('button, dt, dd, span, p, h1, h2, kbd')].filter((el) => {
+    const cut = [...page.querySelectorAll('button, dt, dd, span, p, li, h1, h2, h3, kbd')].filter((el) => {
       const box = boxOf(el);
       const inLine = getComputedStyle(el).display === 'inline';
       const spills = el.scrollWidth > el.clientWidth + 2 && !inLine;
@@ -193,19 +194,30 @@ describe('from page to page', () => {
     const at = await page.evaluate(() => window.vamp.screen.pages.findIndex(({ name }) => name === 'Every stroke'));
     await page.evaluate((i) => window.vamp.screen.go(i), at);
     await arrived(page, at);
-    await page.keyboard.press('ArrowDown');
-    await until(
-      page,
-      (i) => {
+    // How far it is to the end of this page, in pixels.
+    const rest = () =>
+      page.evaluate((i) => {
         const { pages } = window.vamp.screen.refs;
         const { offsetTop, offsetHeight } = window.vamp.screen.at(i);
-        return Math.abs(pages.scrollTop + pages.clientHeight - offsetTop - offsetHeight) < 3;
-      },
-      at,
-    );
-    assert.equal(await pageOf(page), at);
+        return offsetTop + offsetHeight - pages.scrollTop - pages.clientHeight;
+      }, at);
+    for (let left = await rest(); left > 8; left = await rest()) {
+      await page.keyboard.press('ArrowDown');
+      const aim = Math.max(0, left - 664 * 0.7);
+      for (let k = 0; k < 100 && Math.abs((await rest()) - aim) > 3; k++) {
+        await page.waitForTimeout(20);
+      }
+      assert.ok(Math.abs((await rest()) - aim) < 4, `${await rest()} px to go, and not ${aim}`);
+      assert.equal(await pageOf(page), at);
+    }
     await page.keyboard.press('ArrowDown');
     await arrived(page, at + 1);
+    await page.keyboard.press('ArrowLeft');
+    await arrived(page, at);
+    await page.evaluate((i) => window.vamp.screen.at(i).querySelector('.on button').click(), at);
+    await arrived(page, at + 1);
+    await page.evaluate((i) => window.vamp.screen.at(i).querySelector('.on button + button').click(), at + 1);
+    await arrived(page, 0);
   });
 
   it('shows where the keyboard is only to people who walk with Tab', async () => {

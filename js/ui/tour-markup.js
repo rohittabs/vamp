@@ -22,7 +22,7 @@ export const MARKUP = `
 
   <div class="pages" ref="pages" tabindex="0" role="region" aria-label="{{ title }}" @scroll="scrolled">
     <section each="g in pages" class="page {{ g.look }}" aria-label="{{ g.name }}" data-here="{{ g.here }}">
-      <div class="words">
+      <div class="first"><div class="words">
         <div class="say">
           <svg if="g.logo" class="logo" viewBox="-9 -768 2814 964" role="img" aria-label="Vamp"><use href="#logo"/></svg>
           <p if="g.cap" class="cap">{{ g.cap }}</p>
@@ -82,6 +82,23 @@ export const MARKUP = `
             <button class="pill" @click="copy">Copy link</button>
             <a class="pill" href="{{ g.more.end.to }}">{{ g.more.end.word }}</a>
           </div>
+        </div>
+      </div></div>
+      <div if="g.learn" class="learn">
+        <div class="roof"></div>
+        <p class="cap">In plain words</p>
+        <div class="lessons">
+          <div each="lesson in g.learn.lessons" class="lesson">
+            <h3>{{ lesson.head }}</h3>
+            <template each="part in lesson.parts">
+              <p if="part.text">{{ part.text }}</p>
+              <ul if="part.list"><li each="line in part.list">{{ line }}</li></ul>
+            </template>
+          </div>
+        </div>
+        <div class="pills on">
+          <button class="pill" @click="g.learn.next">Next: {{ g.learn.name }}</button>
+          <button class="pill" @click="g.learn.all">All parts</button>
         </div>
       </div>
     </section>

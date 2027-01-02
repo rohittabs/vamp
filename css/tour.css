@@ -10,7 +10,9 @@
 .pages:focus-visible { outline: 0; }
 .tour[data-walk] .pages:focus-visible { outline: 3px solid var(--fg); outline-offset: -6px; }
 
-.page { position: relative; z-index: 0; box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(96px + 15 * var(--ch)) var(--pad) var(--foot); scroll-snap-align: start; scroll-snap-stop: always; }
+/* A page begins with one window for the guitar and a few words. What is explained below it slides over the guitar. */
+.page { position: relative; z-index: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.first { box-sizing: border-box; min-height: calc(100 * var(--ch)); display: flex; flex-direction: column; justify-content: flex-end; padding: calc(96px + 15 * var(--ch)) var(--pad) var(--foot); }
 .words { position: relative; opacity: 0.25; transition: opacity 0.35s; -webkit-user-select: text; user-select: text; }
 .page[data-here='true'] .words { opacity: 1; }
 .words button { -webkit-user-select: none; user-select: none; }
@@ -88,6 +90,22 @@
 /* From this key to that one. */
 .keys .to { min-width: 12px; padding: 0; background: none; box-shadow: none; }
 
+/* ------------------------------------------------------------------ everything in plain words */
+.learn { position: relative; padding: 0 var(--pad) calc(var(--foot) + 20px); background: var(--body); -webkit-user-select: text; user-select: text; }
+.learn::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(0.7 * var(--foot)); background: linear-gradient(transparent, var(--body)); }
+/* The words go away below the buttons at the top, and not through them. */
+.roof { position: sticky; z-index: 1; top: 0; height: 84px; margin: 0 calc(-1 * var(--pad)); background: linear-gradient(var(--body) 78%, transparent); pointer-events: none; }
+.lessons { max-width: 1240px; }
+.lesson { break-inside: avoid; padding-bottom: 26px; }
+.lesson h3 { margin: 0 0 7px; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.16; text-wrap: balance; }
+.lesson :is(p, li) { font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
+.lesson p { max-width: 36em; margin: 0; }
+.lesson ul { max-width: 35em; margin: 0; padding: 0 0 0 1.15em; }
+.lesson li { padding-left: 3px; }
+.lesson li::marker { color: var(--fg); }
+.lesson :is(p, ul) + :is(p, ul) { margin-top: 8px; }
+.on { margin-top: 10px; }
+
 /* ------------------------------------------------------------------ what stays on every page */
 .way { position: absolute; left: 0; top: 0; width: 100%; height: 5px; background: var(--fg); transform-origin: 0 0; transition: transform 0.35s; }
 .top { position: absolute; z-index: 1; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: max(14px, min(2.6 * var(--ch), 26px)) var(--pad) 0; pointer-events: none; }
@@ -101,6 +119,7 @@
 .tour .next { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(9px, 1.5 * var(--ch)); height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; white-space: nowrap; }
 .next svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: nod 1.9s ease-in-out infinite; }
 .tour[data-tall] .next { border-radius: 20px; background: var(--solid); }
+.tour[data-reading] .next { opacity: 0; pointer-events: none; }
 .mouse { display: none; }
 @keyframes nod { 50% { transform: translateY(4px); } }
 
@@ -116,7 +135,7 @@
 /* ------------------------------------------------------------------ a page that is wider than high */
 @media (min-aspect-ratio: 11 / 10) {
   .tour { --pad: max(min(5 * var(--cw), 84px), var(--safe-side)); --foot: max(60px, 8.6 * var(--ch)); --column: min(5 * var(--cw), 84px); }
-  .page { padding-top: calc(76px + 16 * var(--ch)); }
+  .first { padding-top: calc(76px + 16 * var(--ch)); }
   .words { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--column); align-items: end; }
   .say { grid-column: 1; }
   .more { grid-column: 2; margin-top: 0; }
@@ -125,6 +144,7 @@
   .long .more { margin-top: max(16px, 2.6 * var(--ch)); }
   .long .keys { columns: 2; column-gap: var(--column); max-width: none; }
   .long .text { max-width: none; }
+  .lessons { columns: 2; column-gap: var(--column); }
   .words :is(h1, h2) { font-size: min(10 * var(--ch), 5.2 * var(--cw)); }
   .text { font-size: max(16px, min(2.5 * var(--ch), 1.55 * var(--cw))); max-width: 29em; }
   .words .logo { height: min(8.4 * var(--ch), 5.6 * var(--cw)); }
@@ -142,7 +162,8 @@
   .strip.two { --pick-size: min(4 * var(--ch), 38px); }
   .cap { font-size: 15px; }
   .tour .pill { min-height: 50px; padding: 4px 19px; border-radius: 25px; font-size: 18px; }
-  .tour .chips .pill { min-height: 42px; padding: 2px 16px; border-radius: 21px; font-size: 16px; }
+  .chips { gap: 7px; }
+  .tour .chips .pill { min-height: 37px; padding: 1px 14px; border-radius: 19px; font-size: 15.5px; }
   .tour .counts .pill { font-size: 20px; }
   .open { height: 52px; padding: 0 20px 0 7px; border-radius: 26px; font-size: 18px; }
   .tour .round { width: 52px; height: 52px; border-radius: 26px; }
@@ -151,6 +172,9 @@
   .keys { font-size: 17px; }
   .keys div { padding: 4.5px 0; }
   .foot { font-size: 18px; }
+  .lesson h3 { font-size: 24px; }
+  .lesson :is(p, li) { font-size: 18px; }
+  .lesson { padding-bottom: 32px; }
   .facts dt { font-size: 27px; }
   .facts dd { font-size: 17px; }
   .facts div { padding: 15px 20px 18px; border-radius: 22px; }
@@ -166,7 +190,8 @@
 }
 @media (min-aspect-ratio: 11 / 10) and (max-height: 480px) {
   .tour { --foot: 36px; }
-  .page { padding-top: calc(52px + 11 * var(--ch)); }
+  .first { padding-top: calc(52px + 11 * var(--ch)); }
+  .roof { height: 62px; }
   .words::before { content: ''; position: absolute; z-index: -1; inset: -40px calc(-1 * var(--pad)) calc(-1 * var(--foot)); background: linear-gradient(transparent, var(--body) 44px); }
   .words :is(h1, h2) { font-size: min(10.4 * var(--ch), 5 * var(--cw)); }
   .cap { margin-bottom: 0.4em; font-size: 11.5px; }
@@ -211,7 +236,7 @@
   .tour .end .pill { padding: 4px 17px; font-size: 16px; }
 }
 @media (max-width: 699px) and (max-height: 700px) {
-  .page { padding-top: calc(66px + 13 * var(--ch)); }
+  .first { padding-top: calc(66px + 13 * var(--ch)); }
   .text { font-size: 15.5px; line-height: 1.34; }
   .tour .chips .pill { min-height: 32px; padding: 1px 11px; }
   .rows, .keys { gap: 5px 11px; font-size: 14px; }

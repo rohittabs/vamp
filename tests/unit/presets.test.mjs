@@ -16,6 +16,7 @@ import {
   readableOn,
 } from '../../js/core/presets.js';
 import { SHORTCUTS } from '../../js/core/shortcuts.js';
+import { LESSONS } from '../../js/core/lessons.js';
 import { TOUR } from '../../js/core/tour.js';
 import { drawTrail, partInTrail } from '../../js/core/trail.js';
 import { coloursOf } from '../../js/ui/dress.js';
@@ -152,8 +153,8 @@ test('the beats of a pattern always find a place', () => {
 });
 
 test('the tour and the list of keys are complete', () => {
-  assert.equal(TOUR.slides.length, 14);
-  assert.equal(TOUR.about.length, 24);
+  assert.equal(TOUR.slides.length, 17);
+  assert.equal(TOUR.about.length, 29);
   const ids = PRESETS.map((l) => l.id);
   for (const page of [...TOUR.slides, ...TOUR.about]) {
     assert.ok(page.head, `a page without a headline: ${JSON.stringify(page).slice(0, 80)}`);
@@ -161,6 +162,18 @@ test('the tour and the list of keys are complete', () => {
   }
   const chips = TOUR.about.map((page) => page.name);
   assert.equal(new Set(chips).size, chips.length, 'every page of about.html has its own name');
+  Object.keys(LESSONS).forEach((name) =>
+    assert.ok(chips.includes(name), `"${name}" is explained, but there is no such page`),
+  );
+  for (const { name, learn } of TOUR.about.slice(1, -2)) {
+    assert.ok(learn.length > 2 && learn.every((lesson) => lesson.length > 1), `"${name}" is not explained`);
+  }
+  for (const { name } of PRESETS) {
+    assert.ok(
+      LESSONS.Patterns.some(([head]) => head === name),
+      `"${name}" is not explained`,
+    );
+  }
   assert.deepEqual(
     SHORTCUTS.map((group) => group.title),
     ['Play', 'Hand and look', 'Open, and close again', 'While you make a pattern'],

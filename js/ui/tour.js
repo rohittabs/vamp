@@ -37,6 +37,10 @@ const NEXT_KIND = [1, 2, 0];
 const KEYS = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
 
 const pair = ([big, small]) => ({ big, small });
+const lesson = ([head, ...parts]) => ({
+  head,
+  parts: parts.map((x) => (Array.isArray(x) ? { list: x } : { text: x })),
+});
 
 export class Tour extends View {
   // pages: one of the lists in core/tour.js. title: what the whole thing is called. other: the address of the other one.
@@ -226,8 +230,11 @@ export class Tour extends View {
       }
       this.heading = undefined;
     }
-    const over = [...children].filter((page) => page.offsetTop <= scrollTop + clientHeight / 2);
-    this.turn(Math.max(0, over.length - 1));
+    const over = [...children].filter((one) => one.offsetTop <= scrollTop + clientHeight / 2);
+    const page = Math.max(0, over.length - 1);
+    // Whoever reads what is explained knows how to scroll, so the line at the bottom makes room for the words.
+    this.refs.root.toggleAttribute('data-reading', scrollTop > children[page].offsetTop + clientHeight / 2);
+    this.turn(page);
   }
 
   go(page) {
@@ -246,7 +253,7 @@ export class Tour extends View {
     }, 1100);
   }
 
-  // One page down or up. A page that is higher than the window is read to its end first.
+  // One page down or up. A page that is higher than the window is read to its end first. To the left and to the right it goes at once.
   step(by) {
     const { pages } = this.refs;
     const page = this.at();
@@ -271,7 +278,9 @@ export class Tour extends View {
       return;
     }
     const button = e.target.closest && e.target.closest('button');
-    if (e.key in KEYS) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      this.go(this.state.page + KEYS[e.key]);
+    } else if (e.key in KEYS) {
       this.step(KEYS[e.key]);
     } else if (e.key === 'Home' || e.key === 'End') {
       this.go(e.key === 'Home' ? 0 : this.pages.length - 1);
@@ -391,6 +400,13 @@ export class Tour extends View {
       text: g.text,
       side: g.rows && g.tries && g.rows.map(pair),
       more,
+      // At the end of what is explained: on to the next page, or back to the list of all of them.
+      learn: g.learn && {
+        lessons: g.learn.map(lesson),
+        name: this.pages[i + 1].name,
+        next: () => this.go(i + 1),
+        all: () => this.go(0),
+      },
     };
   }
 

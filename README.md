@@ -10,6 +10,8 @@ Vamp till you're ready, then join in.
 
 [Vamp in two minutes](https://rohittabs.github.io/vamp/slides.html) · [Everything Vamp does](https://rohittabs.github.io/vamp/about.html)
 
+Never strummed before? [Everything Vamp does](https://rohittabs.github.io/vamp/about.html) explains it all in plain words, from the very first stroke.
+
 <img src="assets/social-preview.png" alt="A hand with a pick, strumming over the sound hole of a blue guitar" width="760">
 
 </div>

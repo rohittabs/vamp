@@ -1,7 +1,9 @@
 // What the two minute tour and the page about everything say, and what the guitar above the words does meanwhile. ui/tour.js shows both.
 // A page: cap, head and text are the words. s: the guitar behind them (level, p, bpm, inst, chords, capo, front, left, tone, bare, mono, dark, hear, make).
 // tries: buttons that change s, so that every page is something to play with. strip: the pattern as picks. song: the chords. facts, steps, rows, keys: lists.
+// What the page about everything explains below each picture is in lessons.js.
 
+import { LESSONS } from './lessons.js';
 import { PRESETS } from './presets.js';
 import { SHORTCUTS } from './shortcuts.js';
 
@@ -90,6 +92,12 @@ const fingers = [
   ['Pick', { bare: false }],
 ];
 
+const hearing = [
+  ['Guitar', { hear: 'ring' }],
+  ['Muted', { hear: 'muted' }],
+  ['Voice', { hear: 'voice' }],
+];
+
 const two = [
   ['Ukulele', { inst: 'ukulele' }],
   ['Guitar', { inst: 'guitar' }],
@@ -126,6 +134,13 @@ export const TOUR = {
       strip: true,
     },
     {
+      cap: 'Rests',
+      head: 'Silence counts too.',
+      text: 'At a rest the strings stop, and your hand waits. There is one for 8th notes, for triplets, for 16th and for 32nd notes.',
+      s: { level: 'off', p: { per: 2, beats: 4, steps: [1, 3, 1, 1, 3, 1, 1, 3] }, bpm: 76 },
+      strip: true,
+    },
+    {
       cap: 'Counting',
       head: 'Count it your way.',
       text: 'From 8th notes to 32nd notes. Mix them in one bar, or let them swing.',
@@ -142,6 +157,12 @@ export const TOUR = {
       strip: true,
     },
     {
+      cap: 'Share it',
+      head: 'Send it to a student.',
+      text: 'Every pattern can become a link, with its strokes, its chords and its speed. One tap, and it plays on their phone.',
+      s: { level: 'miss' },
+    },
+    {
       cap: 'Every stroke',
       head: 'It is all in the details.',
       text: 'Accents, staccatos, palm mutes, brushes. Only some of the strings, or all of them. Soft, loud, and anything in between.',
@@ -149,6 +170,13 @@ export const TOUR = {
       tries: strokes,
       strip: 1,
       tags: 4,
+    },
+    {
+      cap: 'Three ways to hear it',
+      head: 'Chords, rhythm or words.',
+      text: 'The whole guitar. Only the rhythm. Or a voice that says down, up, chuck. Turn the sound on at the top and try it.',
+      s: { level: 'chuck' },
+      tries: hearing,
     },
     {
       cap: 'Pick or fingers',
@@ -213,7 +241,7 @@ export const TOUR = {
       name: 'Start',
       logo: true,
       head: 'Everything Vamp does.',
-      text: 'A strumming app for guitar and ukulele, made for people who are a little afraid of strumming.',
+      text: 'A strumming app for guitar and ukulele, for everybody who is a little afraid of strumming. Every part begins with a picture that moves. Scroll on, and it is explained in plain words.',
       s: { level: 'campfire' },
       chips: true,
     },
@@ -231,6 +259,18 @@ export const TOUR = {
       ],
     },
     {
+      name: 'New to strumming',
+      cap: 'New to strumming',
+      head: 'Never done it before?',
+      s: { level: 'down' },
+      steps: [
+        'Sit down, and rest the guitar on your leg.',
+        'One hand holds the neck. The other one hangs over the round hole.',
+        'Move it down through all the strings, toward the floor. Then bring it back.',
+        'Do that again, slowly and evenly. You are strumming.',
+      ],
+    },
+    {
       name: 'Getting started',
       cap: 'Getting started',
       head: 'Your first strum in a minute.',
@@ -240,6 +280,34 @@ export const TOUR = {
         'Take the hand on the screen and push it through the strings. That was a strum.',
         'Swing past the strings without touching them. That was a ghost.',
         'Press Play and move with the hand.',
+      ],
+    },
+    {
+      name: 'The screen',
+      cap: 'The screen',
+      head: 'What is what.',
+      text: 'Vamp has only one screen, and everything you need is on it.',
+      s: { level: 'campfire' },
+      rows: [
+        ['Cards', 'The chords, one for every bar'],
+        ['Hand', 'It shows the move. Take it, it is yours'],
+        ['Big name', 'The pattern. Tap it for another one'],
+        ['Picks', 'The strokes, from left to right'],
+        ['Play', 'Starts and stops'],
+        ['Number', 'The speed, in beats a minute'],
+      ],
+    },
+    {
+      name: 'How to practise',
+      cap: 'How to practise',
+      head: 'Five minutes are enough.',
+      s: { level: 'both', bpm: 50 },
+      steps: [
+        'Watch the hand for one round. Do not play yet.',
+        'Say it out loud: down, up, down, up.',
+        'Move your hand in the air along with it.',
+        'Now touch the strings. The other hand lies flat on them.',
+        'Add one chord. Tomorrow, add another one.',
       ],
     },
     {
@@ -389,11 +457,7 @@ export const TOUR = {
       head: 'Chords, rhythm or words.',
       text: 'The whole guitar, only the rhythm with a hand that lies on the strings, or a voice that says every stroke: down, up, chuck. Turn the sound on at the top of this page and try it.',
       s: { level: 'chuck' },
-      tries: [
-        ['Guitar', { hear: 'ring' }],
-        ['Muted', { hear: 'muted' }],
-        ['Voice', { hear: 'voice' }],
-      ],
+      tries: hearing,
     },
     {
       name: 'Keyboard',
@@ -452,6 +516,20 @@ export const TOUR = {
       dots: true,
     },
     {
+      name: 'Help',
+      cap: 'Help',
+      head: 'When something is not right.',
+      text: 'No sound, a strange picture, a pattern that is gone: here is what helps.',
+      s: { level: 'off' },
+    },
+    {
+      name: 'All the words',
+      cap: 'From accent to vamp',
+      head: 'All the words.',
+      text: 'What musicians say, and what they mean by it.',
+      s: { level: 'threes' },
+    },
+    {
       name: 'Thank you',
       cap: 'Thank you',
       head: 'Real strings, real hands.',
@@ -477,3 +555,5 @@ export const TOUR = {
     },
   ],
 };
+
+TOUR.about.forEach((page) => Object.assign(page, { learn: LESSONS[page.name] }));
