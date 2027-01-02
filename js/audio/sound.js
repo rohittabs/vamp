@@ -337,7 +337,12 @@ export class Sound {
     } else {
       g.connect(to);
     }
-    if (o.long) {
+    if (o.again) {
+      src.loop = true;
+      src.loopEnd = o.from + o.long;
+      src.loopStart = src.loopEnd - o.again;
+      src.start(t + late, o.from + late * o.rate);
+    } else if (o.long) {
       src.start(t + late, o.from + late * (o.rate || 1), Math.max(0.01, o.long - late));
     } else {
       src.start(t + late);
@@ -396,6 +401,9 @@ export class Sound {
         to,
       );
       this.ringing[i].lp.frequency.setTargetAtTime(real.later * shine, at + 0.03, 0.17); // the shine of a string goes before its voice
+      if (!palm && o.again) {
+        this.fade(this.ringing[i], at - bank.front + (o.long - o.again) / o.rate, o.fall, shine);
+      }
       if (palm) {
         this.stifle(this.ringing[i], at, real.palm[i], power, less);
         o = this.take(bank, 'dead', i);
@@ -419,6 +427,14 @@ export class Sound {
     if (palm) {
       this.stifle(this.ringing[i], at, real.palm[i], power, less);
     }
+  }
+
+  // A string rings until it is played again, until the chord changes, or until a hand stops it. Its recording is only a few seconds long.
+  // From then on the end of it goes round and round, and gets softer as quickly as the real string did: so many dB in a second.
+  fade(r, from, fall, shine) {
+    r.g.gain.setTargetAtTime(0, from, 8.7 / fall);
+    r.lp.frequency.setTargetAtTime(900 * shine, from, 2.5);
+    r.src.stop(from + 60 / fall);
   }
 
   // Under the palm a string loses its shine at once, and then its voice. less: 1 for a palm mute as most people play it, 2 for hardly any, a half for the heaviest.

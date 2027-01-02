@@ -2,7 +2,8 @@
 // Every string has files of its own, with all its notes one after the other. clips.json knows where each one begins.
 // A clip: what it is (a fret, 'dead' for one string that is held still, 'chuck' for all of them, or a word), which one (how hard it was
 // played, or the string, or the way of the hand, or how quickly a word is said), how many cents it is out of tune, where it begins, how long
-// it is, how loud to play it, and for a word how much of it comes before the beat.
+// it is, how loud to play it, and for a word how much of it comes before the beat. A string has two more: how much of the end is played again
+// and again, so that it rings for as long as it should, and how many dB it loses in every second of that.
 // Where they come from: assets/sounds/README.md.
 
 const folder = (id) => new URL(`../../assets/sounds/${id}/`, import.meta.url);
@@ -10,7 +11,7 @@ const got = {};
 
 // Where they stay on this device, so that they come only once, and also play without the internet. If the recordings ever
 // change, give this another name.
-const SHELF = 'vamp-sounds-2';
+const SHELF = 'vamp-sounds-3';
 
 // Some places do not let a page keep anything. Then the browser gets them every time.
 let place;
@@ -100,7 +101,7 @@ async function unpack(ctx, sheet, mark) {
     k++;
   }
   const click = k < end ? k / b.sampleRate : mark;
-  return sheet.clips.map(([what, which, cents, from, long, gain, lead]) => ({
+  return sheet.clips.map(([what, which, cents, from, long, gain, lead, again, fall]) => ({
     what,
     which,
     cents,
@@ -109,6 +110,8 @@ async function unpack(ctx, sheet, mark) {
     long,
     gain,
     lead,
+    again,
+    fall,
   }));
 }
 

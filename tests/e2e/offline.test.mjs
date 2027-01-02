@@ -122,7 +122,7 @@ describe('without the internet', () => {
   it('as soon as somebody plays, the recordings of both instruments and the voice are there', async () => {
     await page.press('Play');
     assert.equal(await hasRecordings(page, 'guitar'), true);
-    await until(page, async () => (await (await caches.open('vamp-sounds-2')).keys()).length === 19);
+    await until(page, async () => (await (await caches.open('vamp-sounds-3')).keys()).length === 19);
   });
 
   it('it opens again the way you left it, and plays the recordings', async () => {
@@ -165,7 +165,7 @@ describe('without the internet', () => {
     assert.equal(await page.evaluate(() => window.isNew), true);
 
     await until(page, async (old) => !(await caches.keys()).includes(old), `vamp-v${VERSION}`);
-    assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), ['vamp-sounds-2', `vamp-v${VERSION + 1}`]);
+    assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), ['vamp-sounds-3', `vamp-v${VERSION + 1}`]);
     await switchOff();
     await page.start();
     assert.equal(await page.evaluate(() => window.isNew), true);

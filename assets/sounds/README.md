@@ -8,15 +8,16 @@ Short recordings of single notes, one for each string that is hit. A strum plays
 | `guitar/muted.mp3` | Chucks, and strings with a hand that lies on them | [Karoryfer Shiny Guitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) |
 | `ukulele/` | A tenor ukulele: thirteen notes for all four strings, and its chucks | [FreePats ukulele1](https://github.com/freepats/ukulele1), played by Mateusz Dąbrowski |
 | `ukulele/muted.mp3` | Strings with a hand that lies on them, next to the chucks | [Karoryfer Shiny Guitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) |
-| `voice/` | "Down", "up" and "chuck", nine times each: short, middle and long | Nobody: [Kokoro](https://github.com/hexgrad/kokoro), a computer voice |
+| `voice/` | "Down", "up" and "chuck", nine times each: short, middle and long | [Rohit](https://github.com/rohittabs), who made Vamp |
 
-The instruments are in the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Thank you for that. Kokoro comes under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Its words were spoken with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
+The instruments are in the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). Thank you for that. The voice is not in the public domain, and not under the license of the app either. It is Rohit's own voice and only for Vamp, so please ask before you use it anywhere else.
 
 ## What was done to them
 
-- **Strings.** Cut to length, faded out, freed from the rumble below the lowest note, and made equally loud and equally bright from fret to fret. How far a note was out of tune was measured, and the app corrects it while it plays. Where the pick scratched along a string for a while, the note begins just before the pick lets go of it, so that all strings of a strum come at the right moment.
+- **Strings.** Cut to length, freed from the rumble below the lowest note, and made equally loud and equally bright from fret to fret. How far a note was out of tune was measured, and the app corrects it while it plays. Where the pick scratched along a string for a while, the note begins just before the pick lets go of it, so that all strings of a strum come at the right moment.
+- **Ringing.** A real bass string rings for ten seconds and more, and so much sound would be too big for a phone. So only the first second or two are as they were played. After that comes a part of half a second to a second, which fits together at both ends. It is made of the tones of that string, each as loud as it was at that moment. The app plays it again and again and lets it die away as quickly as the real string did, until somebody plays the string again, changes the chord or stops it with a hand. The thick strings are helped a little, so that a bass note is still there under the strings that come after it.
 - **Muted strings.** A little wood and a little knock were added, because the recordings come from an electric guitar.
-- **Words.** Spoken in whole sentences, which sounds more like a person than single words do, and then cut out. A word is on the beat when its vowel is, so the "ch" of a chuck comes before it.
+- **Words.** Cut out of whole rows of them, spoken in rhythm, which sounds more alive than single words do. The noise of the room was taken out, and the "n" of down and the "k" of chuck were made a little clearer. A word is on the beat when its vowel is, so the "ch" of a chuck comes before it.
 
 The room around the strings is not in the files. The app makes it, in `js/audio/space.js`.
 
@@ -31,5 +32,7 @@ Everything is packed as MP3, with a few hundredths of a second between two clips
 5. how long it is, in seconds
 6. how loud to play it
 7. only for a word: how long after its beginning the beat is, in seconds
+8. only for a note: how much of its end is played again and again, in seconds. Always so many three hundredths of a second, because those are whole samples at 44100 and at 48000 a second
+9. only for a note: how many dB it loses in a second from there on
 
 The app keeps the recordings on the device. If you change one of them, give `SHELF` in `js/audio/recordings.js` another name, so that everybody gets the new one.

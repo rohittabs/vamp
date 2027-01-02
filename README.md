@@ -156,7 +156,7 @@ A new pattern goes into `js/core/presets.js`. Run `node tools/pictures.mjs` afte
 
 - Guitar: [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound) and [Karoryfer Shiny Guitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), CC0
 - Ukulele: [FreePats](https://github.com/freepats/ukulele1), recorded by Mateusz Dąbrowski, CC0
-- The voice: [Kokoro](https://github.com/hexgrad/kokoro), a computer voice, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), spoken with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+- The voice: [Rohit](https://github.com/rohittabs), who made Vamp. It is only for Vamp, so please ask before you use it anywhere else
 - The hand: [MakeHuman](http://www.makehumancommunity.org/), CC0
 - Clefs: [Bravura](https://github.com/steinbergmedia/bravura) by Steinberg, [SIL Open Font License](assets/fonts/Bravura-OFL.txt)
 - Letters: [Caprasimo](assets/fonts/Caprasimo-OFL.txt) and [Figtree](assets/fonts/Figtree-OFL.txt), SIL Open Font License
@@ -165,4 +165,4 @@ What was done to the recordings is written in [assets/sounds](assets/sounds/READ
 
 ## License
 
-[MIT](LICENSE). Made by [Rohit](https://github.com/rohittabs).
+[MIT](LICENSE), except for the voice in `assets/sounds/voice`, which stays Rohit's own. Made by [Rohit](https://github.com/rohittabs).

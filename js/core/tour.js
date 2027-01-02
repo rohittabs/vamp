@@ -450,7 +450,7 @@ export const TOUR = {
       rows: [
         ['Guitar', 'Meta Steel Guitar and Karoryfer Shiny Guitar, CC0'],
         ['Ukulele', 'FreePats, recorded by Mateusz D\u0105browski, CC0'],
-        ['Voice', 'Kokoro, a computer voice, Apache License 2.0'],
+        ['Voice', 'Rohit, who made Vamp'],
         ['Hand', 'MakeHuman, CC0'],
         ['Clefs', 'Bravura by Steinberg, Open Font License'],
         ['Letters', 'Caprasimo and Figtree, Open Font License'],

@@ -105,6 +105,15 @@ async function studio() {
     return best;
   };
 
+  // How loud the lowest tone of a note is, in decibels, in the half second after a moment.
+  window.tone = (sound, from, note) => {
+    const start = Math.round(from * RATE);
+    const few = Array.from({ length: Math.round((0.5 * RATE) / 8) }, (_, i) =>
+      sound.subarray(start + i * 8, start + i * 8 + 8).reduce((a, b) => a + b),
+    );
+    return 20 * Math.log10(strength(few, 440 * 2 ** ((note - 69) / 12)) + 1e-9);
+  };
+
   // How many milliseconds after a moment the sound begins: when it has a seventh of its first peak.
   window.lateBy = (sound, at) => {
     const from = Math.round((at - 0.05) * RATE);
@@ -300,6 +309,59 @@ describe('a stroke', () => {
       assert.ok(Math.max(...top) <= 1 && Math.max(...top) > 0.4, `${name}: ${top}`);
     }
   });
+});
+
+// Bass strings on one beat and treble strings on the next: the bass may not stop.
+describe('a string that nobody stops', () => {
+  for (const { name, ...kind } of KINDS) {
+    it(`rings on while others are played, until a hand stops it: ${name}`, async () => {
+      const got = await page.evaluate(
+        async ({ o, chord }) => {
+          const { record, loudness, strum, tone } = window;
+          const part = (low) => chord.map((note, i) => (i < chord.length / 2 === low ? note : null));
+          const chance = Math.random;
+          const play = async (more) => {
+            // No two strums are the same. These are.
+            let seed = 7;
+            Math.random = () => {
+              seed = (seed * 16807) % 2147483647;
+              return seed / 2147483647;
+            };
+            const { both } = await record({ ...o, seconds: 5 }, (sound) => {
+              strum(sound, part(true), 0.4, 0.85);
+              more(sound);
+            });
+            Math.random = chance;
+            return both;
+          };
+          const alone = await play(() => {});
+          const under = await play((sound) => strum(sound, part(false), 1.2, 0.8));
+          const stopped = await play((sound) => chord.forEach((_, i) => sound.damp(i, 3.2)));
+          const hit = await loudness(alone, 0.4, 0.3);
+          const left = [];
+          for (const later of [0.8, 1.6, 2.4, 3.2, 4]) {
+            left.push((await loudness(alone, 0.4 + later, 0.3)) - hit);
+          }
+          const low = Math.min(...part(true).filter((note) => note !== null));
+          return {
+            left,
+            lost: tone(alone, 2.4, low) - tone(under, 2.4, low),
+            after: (await loudness(stopped, 3.5, 0.3)) - hit,
+          };
+        },
+        { o: kind, chord: CHORDS[kind.inst][0] },
+      );
+      const text = JSON.stringify(got);
+      if (!kind.made) {
+        // At most so many dB a second, as on a real guitar and a real ukulele. And yet it dies away.
+        const fall = kind.inst === 'guitar' ? 7.5 : 11;
+        got.left.forEach((x, i) => assert.ok(x > -4 - fall * 0.8 * (i + 1), `it still rings: ${text}`));
+        got.left.forEach((x, i) => assert.ok(x < (i ? got.left[i - 1] : 0) - 1, `it gets softer: ${text}`));
+      }
+      assert.ok(Math.abs(got.lost) < 1.5, `the strings after it take nothing away from it: ${text}`);
+      assert.ok(got.after < -60, `and it stops when it should: ${text}`);
+    });
+  }
 });
 
 describe('on a real sound card', () => {

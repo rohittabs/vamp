@@ -32,7 +32,7 @@ export const KIT = {
     thump: 128,
     noise: [3400, 2300, 1250, 800],
     ring(t) {
-      return { seconds: 3.0 - t * 0.8, t60: 4.6 - t * 2.3, damp: 0.4 - t * 0.22, soft: 0.5 - t * 0.22, pos: 0.16 };
+      return { seconds: 4.6 - t * 1.7, t60: 4.6 - t * 2.3, damp: 0.4 - t * 0.22, soft: 0.5 - t * 0.22, pos: 0.16 };
     },
     body: [
       ['peaking', 104, 1.6, 6],
@@ -69,7 +69,7 @@ export const KIT = {
     thump: 196,
     noise: [2900, 2000, 1500, 950],
     ring(t) {
-      return { seconds: 2.5 - t * 0.5, t60: 3.0 - t * 1.1, damp: 0.44 - t * 0.07, twice: true, soft: 0.66, pos: 0.24 };
+      return { seconds: 3.0 - t * 0.8, t60: 3.0 - t * 1.1, damp: 0.44 - t * 0.07, twice: true, soft: 0.66, pos: 0.24 };
     },
     body: [
       ['peaking', 205, 1.8, 5],

@@ -103,8 +103,14 @@ test('every pattern has the picture of its pick, and every string has its record
     assert.equal(names.length, files);
     for (const { file, clips } of all) {
       let end = 0;
-      for (const [what, , cents, from, long, gain] of clips) {
+      for (const [what, , cents, from, long, gain, , again, fall] of clips) {
         assert.ok(from >= end && long > 0.03, `${file}, ${what}: after the one before it`);
+        // A string rings on: the end of it is played again and again. In whole samples at 44100 and at 48000 a second, so that it never ticks.
+        if (typeof what === 'number') {
+          const parts = again * 300;
+          assert.ok(Math.abs(parts - Math.round(parts)) < 0.01, `${file}, ${what}: ${again} s are whole samples`);
+          assert.ok(again > 0.3 && again < long && fall > 3 && fall < 17, `${file}, ${what}: it rings and dies away`);
+        }
         assert.ok(
           Math.abs(cents) < 40 && gain > 0.1 && gain < 3,
           `${file}, ${what}: ${cents} cents, ${gain} times as loud`,

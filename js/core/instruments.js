@@ -22,12 +22,12 @@ export const INSTRUMENTS = {
     feel: [4, 3],
     zoom: 1,
     strings: [
-      { y: -2.5, r: 0.082, kind: 1, rel: 0.4, tau: 0.62 },
-      { y: -1.5, r: 0.066, kind: 1, rel: 0.4, tau: 0.58 },
-      { y: -0.5, r: 0.053, kind: 1, rel: 0.38, tau: 0.52 },
-      { y: 0.5, r: 0.041, kind: 1, rel: 0.36, tau: 0.48 },
-      { y: 1.5, r: 0.03, kind: 0, rel: 0.33, tau: 0.44 },
-      { y: 2.5, r: 0.024, kind: 0, rel: 0.3, tau: 0.4 },
+      { y: -2.5, r: 0.082, kind: 1, rel: 0.4, tau: 1.15 },
+      { y: -1.5, r: 0.066, kind: 1, rel: 0.4, tau: 1.05 },
+      { y: -0.5, r: 0.053, kind: 1, rel: 0.38, tau: 0.95 },
+      { y: 0.5, r: 0.041, kind: 1, rel: 0.36, tau: 0.7 },
+      { y: 1.5, r: 0.03, kind: 0, rel: 0.33, tau: 0.6 },
+      { y: 2.5, r: 0.024, kind: 0, rel: 0.3, tau: 0.52 },
     ],
     wood: {
       hole: 4.75,
@@ -59,10 +59,10 @@ export const INSTRUMENTS = {
     feel: [3, 2],
     zoom: 1.15,
     strings: [
-      { y: -1.74, r: 0.036, kind: 2, rel: 0.36, tau: 0.34 },
-      { y: -0.58, r: 0.05, kind: 2, rel: 0.38, tau: 0.4 },
-      { y: 0.58, r: 0.043, kind: 2, rel: 0.36, tau: 0.36 },
-      { y: 1.74, r: 0.034, kind: 2, rel: 0.34, tau: 0.32 },
+      { y: -1.74, r: 0.036, kind: 2, rel: 0.36, tau: 0.42 },
+      { y: -0.58, r: 0.05, kind: 2, rel: 0.38, tau: 0.55 },
+      { y: 0.58, r: 0.043, kind: 2, rel: 0.36, tau: 0.48 },
+      { y: 1.74, r: 0.034, kind: 2, rel: 0.34, tau: 0.42 },
     ],
     wood: {
       hole: 3.05,

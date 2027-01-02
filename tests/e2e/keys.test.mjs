@@ -111,7 +111,7 @@ describe('while you play', () => {
       assert.equal(await mode(), 'rest');
       await page.run(0.5);
       await heard(page);
-      await page.run(2);
+      await page.run(6);
       assert.deepEqual(
         [await count(page, 'heard'), await page.evaluate(() => window.vamp.engine.stage.busy())],
         [0, false],

@@ -195,7 +195,7 @@ export const motion = {
     this.stays = true;
     this.target = null;
     this.str.forEach((s) => {
-      s.a = Math.min(s.a, 0.03);
+      s.a = Math.min(s.a, 0.012);
       s.hook = 0;
     });
   },
@@ -632,7 +632,7 @@ export const motion = {
     }
     this.prev = y;
     // under the palm every string stops soon, and sooner the harder it presses, and at once under the other hand
-    const dull = (1 - mix(0.55, 0.93, press) * m * clamp(1 - 2 * lift, 0, 1)) * (this.dead ? 0.1 : 1);
+    const dull = (1 - mix(0.76, 0.96, press) * m * clamp(1 - 2 * lift, 0, 1)) * (this.dead ? 0.055 : 1);
     for (let i = 0; i < all; i++) {
       q = this.str[i];
       q.a *= Math.exp(-dt / (q.s.tau * dull));
