@@ -2,7 +2,7 @@
 // These are methods of the Stage: see the end of stage.js.
 
 import { fretAt } from '../core/instruments.js';
-import { getHand } from './hand.js';
+import { WIDE, getHand } from './hand.js';
 import { PI, clamp, ease, mix, multiply, rgb, smooth, unit } from './math.js';
 import { SHOE, TOP } from './places.js';
 
@@ -412,29 +412,21 @@ export const drawing = {
     gl.disable(gl.DEPTH_TEST);
   },
 
+  // The points of the hand are worked out once for every pose, and then used for the shadow and for the hand itself.
   meshHand(p, pose, cam) {
     const gl = this.gl;
 
-    const s = pose.shapes;
-    const one = (i) => s[i] || s[0];
-    const points = (i) => {
-      const n = one(i)[0];
-      return this.hb[n] || (this.hb[n] = this.buffer(gl.ARRAY_BUFFER, getHand().shape(n)));
-    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.hb);
+    if (this.bent !== pose) {
+      this.bent = pose;
+      gl.bufferData(gl.ARRAY_BUFFER, getHand().net(pose), gl.DYNAMIC_DRAW);
+    }
     gl.useProgram(p.p);
     gl.uniformMatrix4fv(p.u.uCam, false, cam);
-    gl.uniform3f(p.u.uMix, s[0][1], s[1] ? s[1][1] : 0, s[2] ? s[2][1] : 0);
-    gl.uniformMatrix3fv(p.u.uRot, false, pose.R);
-    gl.uniform3fv(p.u.uAt, pose.at);
-    gl.uniformMatrix3fv(p.u.uArm, false, pose.arm);
     const on = [
-      ['aP0', 3, 0, points(0), 28],
-      ['aN0', 4, 12, points(0), 28],
-      ['aP1', 3, 0, points(1), 28],
-      ['aN1', 4, 12, points(1), 28],
-      ['aP2', 3, 0, points(2), 28],
-      ['aN2', 4, 12, points(2), 28],
-      ['aC', 4, 0, this.hc, 16],
+      ['aPos', 3, 0, this.hb, WIDE * 4],
+      ['aNor', 4, 12, this.hb, WIDE * 4],
+      ['aC', 3, 0, this.hc, 12],
     ].filter((d) => {
       const a = p.a(d[0]);
       if (a < 0) {

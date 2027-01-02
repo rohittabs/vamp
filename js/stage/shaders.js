@@ -193,15 +193,11 @@ export const FS_PICK = [
 ].join('\n');
 
 // The hand: up to three shapes at a time, and the arm bending at the wrist, which is at 0, 0, 0.
+// The hand comes ready bent, see net() in hand.js.
 export const VS_HAND = [
-  'attribute vec3 aP0; attribute vec4 aN0; attribute vec3 aP1; attribute vec4 aN1; attribute vec3 aP2; attribute vec4 aN2; attribute vec4 aC;',
-  'uniform mat4 uCam; uniform vec3 uMix; uniform mat3 uRot; uniform vec3 uAt; uniform mat3 uArm;',
-  'varying vec3 vN; varying vec3 vW; varying vec4 vC; varying float vAo;',
-  'void main(){',
-  '  vec3 p=aP0*uMix.x+aP1*uMix.y+aP2*uMix.z; vec4 n=aN0*uMix.x+aN1*uMix.y+aN2*uMix.z; float k=smoothstep(0.,1.,aC.z);',
-  '  p=mix(p,uArm*p,k); vec3 m=mix(n.xyz,uArm*n.xyz,k);',
-  '  vW=uRot*p+uAt; vN=uRot*m; vAo=n.w; vC=aC; gl_Position=uCam*vec4(vW,1.);',
-  '}',
+  'attribute vec3 aPos; attribute vec4 aNor; attribute vec3 aC; uniform mat4 uCam;',
+  'varying vec3 vN; varying vec3 vW; varying vec3 vC; varying float vAo;',
+  'void main(){ vW=aPos; vN=aNor.xyz; vAo=aNor.w; vC=aC; gl_Position=uCam*vec4(aPos,1.); }',
 ].join('\n');
 
 export const FS_PLAIN = 'precision mediump float; void main(){ gl_FragColor=vec4(0.,0.,0.,1.); }';
@@ -209,7 +205,7 @@ export const FS_PLAIN = 'precision mediump float; void main(){ gl_FragColor=vec4
 // Skin: light goes in a little way and comes out red, folds are dark, nails shine. The guitar's colour is thrown back from below.
 export const FS_HAND = [
   'precision highp float;',
-  'varying vec3 vN; varying vec3 vW; varying vec4 vC; varying float vAo;',
+  'varying vec3 vN; varying vec3 vW; varying vec3 vC; varying float vAo;',
   'uniform sampler2D uSkin; uniform vec3 uTone; uniform vec3 uEye; uniform vec3 uLight; uniform vec3 uBody; uniform vec3 uCloth; uniform vec3 uCuff; uniform float uNight; uniform float uGrey;',
   'void main(){',
   '  vec3 N=normalize(vN), V=normalize(uEye-vW), H=normalize(uLight+V); float nl=dot(N,uLight), nv=max(dot(N,V),0.), nh=max(dot(N,H),0.);',
@@ -218,7 +214,7 @@ export const FS_HAND = [
   '    float a=-1.-vC.x; vec3 b=mix(uCuff,uCloth,smoothstep(3.18,3.26,a)); float th=fract(vC.y*110.+a*2.4); b*=.93+.10*smoothstep(.2,.5,abs(th-.5)); float st=1.-smoothstep(.02,.05,min(abs(a-.62),abs(a-2.72))); b=mix(b,uCuff*1.25+.06,st*step(.45,fract(vC.y*46.))*.8); b*=b;',
   '    float d=clamp((nl+.25)/1.25,0.,1.); c=b*(d*1.25+ao*mix(body*.45,vec3(.42,.44,.50),up))*mix(.55,1.,ao); c+=pow(1.-nv,3.)*.05*ao;',
   '  } else {',
-  '    vec3 b=uTone*texture2D(uSkin,vC.xy).rgb*2.; float nail=vC.w; b=mix(b,mix(b,vec3(.98,.80,.76)*max(max(uTone.r,uTone.g),.45)*1.12,.42),nail); b*=b;',
+  '    vec3 b=uTone*texture2D(uSkin,vC.xy).rgb*2.; float nail=vC.z; b=mix(b,mix(b,vec3(.98,.80,.76)*max(max(uTone.r,uTone.g),.45)*1.12,.42),nail); b*=b;',
   '    vec3 w=vec3(.44,.22,.15); vec3 d=clamp((nl+w)/(1.+w),0.,1.); d*=d;',
   '    vec3 fold=pow(vec3(ao),vec3(.70,1.05,1.20));',
   '    vec3 amb=mix(body*.62+vec3(.03,.01,.0),vec3(.40,.41,.46),smoothstep(.12,.80,up));',

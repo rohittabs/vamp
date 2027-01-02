@@ -90,33 +90,47 @@ function paintAt(k, x, y, light, dark) {
   });
 }
 
-// One picture for every shape of the hand, each at its own moment: where the hand is, which way it goes, and whether it lies on the strings.
+// The moments of a swing that get a picture. y: where the hand is, from -1 at the top to 1 at the bottom, v: how fast it goes and which way, thumb: 1 on the way up, chuck: 1 when it lies on the strings.
 const MOMENTS = {
-  grip: [0, 0, 0],
-  chuck: [0, 0, 1],
-  open: [0, 0, 0],
-  down0: [-1, 0, 0],
-  down1: [-0.55, 0, 0],
-  down2: [0.5, 0, 0],
-  down3: [1, 0, 0],
-  thumb: [0, 1, 0],
-  slap: [0.16, 0, 1],
+  pick: [
+    { y: -1, v: 0, thumb: 0, chuck: 0 },
+    { y: 0, v: 1, thumb: 0, chuck: 0 },
+    { y: 0, v: -1, thumb: 1, chuck: 0 },
+    { y: 1, v: 0, thumb: 1, chuck: 0 },
+    { y: 0.16, v: 1, thumb: 0, chuck: 1 },
+  ],
+  fingers: [
+    { y: -1, v: 0, thumb: 0.5, chuck: 0 },
+    { y: -0.4, v: 1, thumb: 0, chuck: 0 },
+    { y: 0.4, v: 1, thumb: 0, chuck: 0 },
+    { y: 1, v: 0, thumb: 0.5, chuck: 0 },
+    { y: 0.4, v: -1, thumb: 1, chuck: 0 },
+    { y: -0.4, v: -1, thumb: 1, chuck: 0 },
+    { y: 0.16, v: 1, thumb: 0, chuck: 1 },
+  ],
+  open: [{ y: 0, v: 0, thumb: 0, chuck: 0 }], // the pick has slipped out
 };
+
+// The number of the moment that is most like the hand right now.
+function nearest(moments, now) {
+  const far = moments.map((o) =>
+    Math.hypot(o.y - now.y, 0.5 * (o.v - now.v), 0.7 * (o.thumb - now.thumb), 3 * (o.chuck - now.chuck)),
+  );
+  return far.indexOf(Math.min(...far));
+}
 
 function across(M) {
   return [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]];
 }
 
 export const drawing2d = {
-  handPicture(shape, front) {
+  // kind: pick, fingers or open. which: the number of the moment.
+  handPicture(kind, which, front) {
     const self = this;
-    const when = MOMENTS[shape];
-    const held = /grip|chuck|open/.test(shape);
+    const when = MOMENTS[kind][which];
     const dark = this.night > 0.5;
     const light = this.col.line[0] > 0.5;
     const key = [
-      shape,
-      front,
       this.gliding() ? 'going' : this.S.toFixed(1),
       this.tone,
       this.level.id,
@@ -125,17 +139,16 @@ export const drawing2d = {
       this.W,
     ].join();
     this.hands = this.hands || {};
-    const slot = shape + front;
+    const slot = [kind, which, front].join();
     const old = this.hands[slot];
     if (old && (old.key === key || /going/.test(key))) {
       return old;
     }
     const H = getHand();
-    const V = H.shape(shape);
     const keep = ['view', 'flip', 'jolt', 'spin', 'bare', 'home', 'grip'].map((k) => [k, self[k]]);
 
     const n = H.n;
-    const mesh = shape === 'open' || !held ? { v: [], i: [] } : pickMesh();
+    const mesh = kind === 'pick' ? pickMesh() : { v: [], i: [] };
     const np = mesh.v.length / 7;
     const x = new Float32Array(n + np);
     const y = new Float32Array(n + np);
@@ -145,11 +158,12 @@ export const drawing2d = {
     this.flip = 1;
     this.jolt = 0;
     this.spin = 1;
-    this.bare = held ? 0 : 1;
+    this.bare = kind === 'fingers' ? 1 : 0;
     this.home = 0;
-    this.grip = shape === 'open' ? 0 : 1;
+    this.grip = kind === 'open' ? 0 : 1;
     this.aim();
-    const pose = this.pose({ ...STILL, y: when[0] * this.A, thumb: when[1], chuck: when[2] });
+    const pose = this.pose({ ...STILL, ...when, y: when.y * this.A });
+    const V = H.net(pose);
     const m = this.cam.m;
     const at = this.onScreen(pose.at);
     const hole = this.col.hole;
@@ -166,24 +180,10 @@ export const drawing2d = {
       z[i] = (m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]) / W;
     }
     for (let i = 0; i < n; i++) {
-      let p = [V[i * 7], V[i * 7 + 1], V[i * 7 + 2]];
-      let q = [V[i * 7 + 3], V[i * 7 + 4], V[i * 7 + 5]];
-      const f = smooth(0, 1, H.common[i * 4 + 2]);
-      if (f > 0) {
-        const a = rotate(pose.arm, p);
-        const b = rotate(pose.arm, q);
-        for (let j = 0; j < 3; j++) {
-          p[j] = mix(p[j], a[j], f);
-          q[j] = mix(q[j], b[j], f);
-        }
-      }
-      p = rotate(pose.R, p);
-      q = unit(rotate(pose.R, q));
-      for (let j = 0; j < 3; j++) {
-        p[j] += pose.at[j];
-      }
-      put(i, p);
-      col.set(shade(q, V[i * 7 + 6], H.common[i * 4 + 3], H.common[i * 4] < 0 ? -1 - H.common[i * 4] : -1), i * 3);
+      const q = unit([V[i * 7 + 3], V[i * 7 + 4], V[i * 7 + 5]]);
+      const along = H.common[i * 3];
+      put(i, [V[i * 7], V[i * 7 + 1], V[i * 7 + 2]]);
+      col.set(shade(q, V[i * 7 + 6], H.common[i * 3 + 2], along < 0 ? -1 - along : -1), i * 3);
     }
     // the pick goes into the same picture, so that the thumb lies over it and the finger under it
     for (let i = 0; i < np; i++) {
@@ -635,7 +635,9 @@ export const drawing2d = {
     }
     function hand() {
       const front = v > 0.5 ? 1 : 0;
-      const pic = self.handPicture(self.mode === 'drop' || self.mode === 'out' ? 'open' : pose.shapes[0][0], front);
+      const kind = self.grip < 0.5 ? 'open' : self.bare > 0.5 ? 'fingers' : 'pick';
+      const state = { y: self.hand.y / self.A, v: self.hand.vy, thumb: self.thumb, chuck: self.chuck };
+      const pic = self.handPicture(kind, nearest(MOMENTS[kind], state), front);
       const at = self.onScreen(pose.at);
       const tip = self.onScreen(pose.tip);
       const under = self.onScreen([pose.tip[0], pose.tip[1], TOP]);

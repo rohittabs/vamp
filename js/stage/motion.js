@@ -56,6 +56,11 @@ function unphase(p, same) {
   return p / (same ? 2 : 1) / PI;
 }
 
+// When the hand has left the last string behind, in strokes from the count. edge: where that string is, as a share of the way.
+function clearOf(snap, edge) {
+  return unphase(Math.asin(clamp(unsquash(edge, snap), 0, 1)));
+}
+
 // A few strings lie to one side, so the hand would come to them too early or too late. Around the count it waits or hurries as much as that,
 // and then it is the middle of those strings that falls on the count. at: from half a stroke before the count to half a stroke after it.
 function hurry(at, lean) {
@@ -81,10 +86,17 @@ function slap(t) {
       : 0.16 + 0.84 * ease((t - 0.42) / 0.58);
 }
 
-// How far the hand is off the strings at y: all the way for a ghost, and out of reach of the strings that a strum leaves alone.
+// How far the hand is off the strings at y: all the way for a ghost, and out of reach of the strings that a strum leaves alone. It begins to rise before the last string that it plays, so it never hops.
 function off(q, y) {
   const a = Math.max(q.lo - y, y - q.hi);
-  return q.kind === MISS ? 1 : q.part ? 0.85 * smooth(0.25, 1.3, a) : 0.62 * smooth(0.4, 1.7, a);
+  return q.kind === MISS ? 1 : q.part ? 0.85 * smooth(-0.8, 2.2, a) : 0.62 * smooth(-1.6, 3.6, a);
+}
+
+// A loud stroke swings further out on both sides than a soft one. The strings are nearer than FAR, as a share of the way, so they sound when they should.
+const FAR = 0.68;
+
+function reachOf(kind, power) {
+  return kind === STRUM ? clamp((power - 0.7) * 0.6, -0.16, 0.24) : kind === CHUCK ? -0.1 : 0;
 }
 
 export const motion = {
@@ -103,7 +115,7 @@ export const motion = {
   }, // 0 down, 1 up
 
   // All about stroke k. hits: the strings it plays, in that order. The bass or the treble strings depend on the chord, and so on the bar. lo, hi: outside of these the hand is off the strings.
-  // An up strum only brushes the thin strings, then the hand leaves. A brush takes its time for all of them.
+  // An up strum only brushes the thin strings, then the hand leaves. A brush takes its time for all of them. clear: so long after the count, and before it, the hand has nothing to do with the strings.
   stroke(k) {
     const l = this.song;
     const i = this.stepOf(k);
@@ -142,7 +154,9 @@ export const motion = {
       brush: strum ? m.brush : 0,
       snap: strum ? snapOf(m) : SNAP.strum,
       tight: strum ? tightOf(m) : TIGHT.strum,
+      clear: kind === CHUCK ? 0.3 : clearOf(strum ? snapOf(m) : SNAP.strum, this.inst.edge / this.A),
       power: strokePower(this.p, i),
+      reach: reachOf(kind, strokePower(this.p, i)),
       lo: hits.indexOf(0) < 0 && hits.length ? Math.min.apply(null, y) : -99,
       hi: hits.indexOf(all - 1) < 0 && hits.length ? Math.max.apply(null, y) : 99,
     });
@@ -227,30 +241,25 @@ export const motion = {
     } else {
       y = squash(Math.sin(p), SNAP.strum) * s0;
     }
-    y *= A;
-    const turn = smooth(0.36, 0.64, u);
+    y *= A * (1 + mix(a.reach, b.reach, smooth(0.3, 0.95, u)) * smooth(FAR, 1, Math.abs(y)));
+    const turn = smooth(Math.max(0.2, a.clear), 1 - Math.max(0.2, b.clear), u);
     let lift = mix(off(a, y), off(b, y), turn);
     const palm = mix(a.palm, b.palm, smooth(0.26, 0.74, u));
     if (same) {
-      lift = Math.max(lift, smooth(0.1, 0.25, u) * (1 - smooth(0.75, 0.9, u)) * 0.8);
+      lift = Math.max(lift, smooth(a.clear / 2, 0.4, u) * (1 - smooth(0.6, 1 - b.clear / 2, u)) * 0.8);
     }
-    let c = 0;
-    if (a.kind === CHUCK) {
-      c = Math.max(c, 1 - smooth(0.24, 0.46, u * (same ? 2 : 1)));
-    }
-    if (b.kind === CHUCK) {
-      c = Math.max(c, smooth(0.62, 0.92, same ? 2 * u - 1 : u));
-    }
+    const gone = a.kind === CHUCK ? smooth(0.2, 0.68, u * (same ? 2 : 1)) : 1;
+    const comes = b.kind === CHUCK ? smooth(0.46, 0.94, same ? 2 * u - 1 : u) : 0;
     return {
       x: 0,
       y,
       v,
       lift,
       ghost: mix(+(a.kind === MISS), +(b.kind === MISS), turn),
-      chuck: c,
+      chuck: 1 - gone * (1 - comes),
       palm,
       press: mix(a.palm || a.kind === CHUCK ? a.press : b.press, b.palm || b.kind === CHUCK ? b.press : a.press, turn),
-      thumb: mix(a.up, b.up, a.up ? smooth(0.22, 0.62, u) : smooth(0.4, 0.8, u)),
+      thumb: mix(a.up, b.up, smooth(a.clear, 1 - b.clear, u)),
     };
   },
 

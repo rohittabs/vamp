@@ -242,7 +242,7 @@ describe('the hand', () => {
       const { makePattern } = await import('/js/core/pattern.js');
       const { rotate } = await import('/js/stage/math.js');
       const { stage } = engine;
-      const heel = getHand().heel[stage.bareTo ? 'bare' : 'pick'];
+      const heel = getHand().heel;
       screen.change(makePattern(o));
       screen.playStop();
       await window.run(9);

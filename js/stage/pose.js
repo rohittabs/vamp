@@ -1,26 +1,27 @@
-// How the whole arm is placed: with a pick or with bare fingers, free over the strings or with the heel of the hand on the bridge.
-// Without a pick the nails of the middle and the ring finger go down through the strings and open like a fan. Then the hand turns, and the nail of the thumb leads the way back up.
+// How the arm moves: with a pick or with bare fingers, free over the strings or with the heel of the hand on the bridge.
+// It was worked out from a film of a real hand that strums. Down and up are one loose swing: the elbow stays where it is, the forearm swings and rolls a little, the wrist follows,
+// and bare fingers flick open at the bottom and curl up again on the way back. The hand never turns around in between.
 
-import { getHand } from './hand.js';
-import {
-  clamp,
-  cross,
-  ease,
-  mix,
-  multiply,
-  rotate,
-  rotateBack,
-  rotation,
-  rotationTowards,
-  smooth,
-  unit,
-} from './math.js';
+import { armTo, fingerBones, getHand, mixBends, nailAt } from './hand.js';
+import { LEAD } from './hand-shapes.js';
+import { DEG, clamp, cross, ease, mix, multiply, rotate, rotation, smooth, unit } from './math.js';
 
-// Where the elbow is, from the spot where the pick meets the strings. It hardly moves.
-const ELBOW = [23.3, -17.7, 4.6];
+// How the hand stands, in degrees. heading: 0 along the strings to the neck, 90 straight to the floor. rise: how much further from the guitar the knuckles are than the wrist.
+// roll: how much the back of the hand looks up to the ceiling. Every list is: in the middle of the strings, what the place of the hand adds (all of it at the bottom, less than nothing at the top),
+// what its speed adds on the way down and takes away on the way up, and both together. The last two let the hand trail behind the arm a little, as everything does that hangs loose.
+// With these numbers the wrist hardly has to move, and never suddenly.
+const SWING = {
+  pick: { heading: [32.4, 7.9, -2.8, 0.7], rise: [10.6, 3.5, -0.7, 0], roll: [-4, 14.6, -4.7, -1.6] },
+  bare: { heading: [30.9, 11, -3, -1.9], rise: [13.2, 0.6, -1.4, 0], roll: [8.6, 13.4, -9.6, -1] },
+};
+
+// Where the elbow is. The arm lies over the edge of the guitar there, and it does not turn.
+const ELBOW = [32, -14.5, 2.4];
+
+const CALM = stand(30, 10, -5);
 
 function blend(a, b, t) {
-  return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  return a.map((v, i) => mix(v, b[i], t));
 }
 
 function add(a, b) {
@@ -31,16 +32,16 @@ function less(a, b) {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
 
-// Three directions that belong to each other, as a turn: along the hand, out of its back, and to the side of the little finger.
-function frame(ahead, back) {
-  const a = unit(ahead);
-  const d = a[0] * back[0] + a[1] * back[1] + a[2] * back[2];
-  const b = unit([back[0] - a[0] * d, back[1] - a[1] * d, back[2] - a[2] * d]);
-  return a.concat(b, cross(a, b));
-}
-
-function across(M) {
-  return [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]];
+// The three directions of the hand, as a turn: along it, out of its back, and to the side of the little finger.
+function stand(heading, rise, roll) {
+  const h = heading * DEG;
+  const e = rise * DEG;
+  const r = roll * DEG;
+  const a = [-Math.cos(h) * Math.cos(e), Math.sin(h) * Math.cos(e), Math.sin(e)];
+  const up = [-Math.sin(h), -Math.cos(h), 0];
+  const out = cross(a, up);
+  const back = [0, 1, 2].map((i) => out[i] * Math.cos(r) + up[i] * Math.sin(r));
+  return a.concat(back, cross(a, back));
 }
 
 // A share of the smallest turn that brings direction a to direction b.
@@ -52,119 +53,78 @@ function part(a, b, share) {
     : rotation([x[0] / s, x[1] / s, x[2] / s], Math.atan2(s, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * share);
 }
 
-// A line through a few places: [[at, value], ...], straight in between.
-function along(list, x) {
-  let i = 1;
-  while (i < list.length - 1 && x > list[i][0]) {
-    i++;
-  }
-  const a = list[i - 1];
-  const b = list[i];
-  const t = clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
-  return a[1] + (b[1] - a[1]) * t;
-}
-
-// How far the fingers have opened on their way down, from 0 (a loose fist over the strings) to 3 (spread out, past the last one).
-const OPENS = [
-  [-1, 0],
-  [-0.55, 0.85],
-  [0.55, 2],
-  [0.88, 3],
-];
-
 export const STILL = { x: 0, y: 0, v: 0, lift: 0, chuck: 0, palm: 0, press: 0.5, thumb: 0 };
 
 export const pose = {
-  // Everything below gives back: along and back, which way the hand points; at, where its tip meets the strings; and w, how much of which shape.
+  // Everything below gives back: heading, rise and roll; how, so much of which shape, and bends, the same as degrees; tip, the point that touches the strings, in the directions of the hand;
+  // and wrist, where the hand is.
+  swingOf(kind, q) {
+    const far = this.A / 4.35; // a ukulele is small, the hand swings less
+    const k = clamp(q.y / this.A, -1.4, 1.4);
+    return Object.fromEntries(
+      Object.entries(SWING[kind]).map(([name, n]) => [name, n[0] + (n[1] * k + n[2] * q.v + n[3] * k * q.v) * far]),
+    );
+  },
+
   withPick(q) {
-    const H = getHand();
-    const k = q.y / this.A;
+    const k = clamp(q.y / this.A, -1.4, 1.4);
+    const c = ease(q.chuck);
     const float = Math.max(0, q.lift);
-    const calm = this.home;
-    const v = q.v;
-    const c = q.chuck;
-    const open = 1 - this.grip;
-    const w = {};
-    const turn = -(0.27 + 0.1 * calm) * k + 0.09 * v * (1 - c * 0.6);
-    const tilt = mix(0.17 * k - 0.2 * v * (1 - c), 0.05 * k - 0.1 * v - 0.1, float * 0.7);
-    const over = 0.05 * v - 0.07 * float + 0.05 * k;
-    const R = multiply(rotation([0, 0, 1], turn), multiply(rotation([1, 0, 0], tilt), rotation([0, 1, 0], over)));
-    const z = mix(mix(-0.5, -0.56, c), 2.0, float) + 0.42 * k * k;
-    if (open > 0.02) {
-      w.grip = 1 - open;
-      w.open = open;
-    } else {
-      w.chuck = clamp(Math.max(c, 0.07 + 0.05 * v), 0, 1);
-      w.grip = 1 - w.chuck;
-    }
-    return {
-      along: rotate(R, H.stand.along),
-      back: rotate(R, H.stand.back),
-      at: [this.inst.spot + q.x + (0.2 * q.y + 0.35 * k * k) * (1 - calm), q.y, z],
-      w,
-    };
+    const o = this.swingOf('pick', q);
+    const grip = this.grip;
+    // the other fingers loosen on the way down, and on a chuck they lie down on the strings
+    const loose = mix(0.06 + 0.16 * smooth(-0.6, 1, k), 1, c);
+    o.heading = mix(o.heading, 36, c);
+    o.rise = mix(o.rise, 5, c);
+    o.roll = mix(o.roll, -14, c);
+    o.how = { pinch: grip * (1 - loose), pat: grip * loose, open: 1 - grip };
+    o.bends = mixBends(o.how);
+    o.tip = getHand().pick.tip;
+    const z = mix(mix(-0.5, -0.56, c), 2, float) + (k < 0 ? 1 : 0.7) * Math.pow(Math.abs(k), 3);
+    o.wrist = less([this.inst.spot + q.x + 0.2 * q.y, q.y, z], rotate(stand(o.heading, o.rise, o.roll), o.tip));
+    return o;
   },
 
   withFingers(q) {
-    const k = clamp(q.y / this.A, -1, 1);
-    const float = clamp(q.lift, 0, 1.1);
-    const m = ease(q.thumb);
-    const c = ease(q.chuck);
-    const low = Math.max(0, k);
-    let past = smooth(0.6, 1, k);
-    const before = smooth(0.6, 1, -k);
+    const k = clamp(q.y / this.A, -1.4, 1.4);
     const far = this.A / 4.35;
-    const w = {};
-
-    // on a ghost the fingers hardly open: the hand only passes by
-    let f = mix(along(OPENS, k), 1.35, clamp(float * 0.75, 0, 0.75));
-    f = Math.max(f, 0.6 * this.home);
-    const i = Math.min(2, Math.floor(f));
-    past *= 1 - 0.55 * Math.min(1, float);
-    const down = {
-      along: blend([-0.56, 0.79, -0.25], [-0.54, 0.83, -0.14], past),
-      back: blend([-0.08, 0.24, 0.95], [-0.1, 0.12, 0.98], past),
-      at: [0.45 - 0.55 * k - 1.1 * past, q.y + 6.4 * past * far, -0.38 + 2.0 * before + 5.3 * past],
-    };
-    const up = {
-      along: blend([-0.54, 0.83, -0.08], [-0.54, 0.83, -0.12], (k + 1) / 2),
-      back: blend([0, 0.12, 0.98], [-0.4, -0.05, 0.92], (k + 1) / 2),
-      at: [-4.3 + 0.95 * k, q.y, -0.38 + 1.2 * before + 0.5 * smooth(0.6, 1, low)],
-    };
-    let o = { along: blend(down.along, up.along, m), back: blend(down.back, up.back, m), at: blend(down.at, up.at, m) };
-    o.at[2] += 3.6 * m * (1 - m) * (1 - c) + 2.5 * float;
+    const c = ease(q.chuck);
+    const m = ease(q.thumb);
+    const float = clamp(q.lift, 0, 1.1);
+    const o = this.swingOf('bare', q);
+    const open = smooth(-0.88, 1.08, k + 0.17 * q.v) * (1 - 0.4 * Math.min(1, float));
+    o.how = { curl: (1 - open) * (1 - c), flick: open * (1 - c), flat: c };
+    o.bends = mixBends(o.how);
+    LEAD.forEach((n, i) => (o.bends[i] = mix(o.bends[i], n, m * (1 - c))));
+    o.heading = mix(o.heading, 34, c);
+    o.rise = mix(o.rise, 0, c);
+    o.roll = mix(o.roll, 0, c);
+    // down with the nails of the middle and the ring finger, up with the nail of the thumb
+    const bones = fingerBones(o.bends);
+    o.tip = blend(blend(nailAt(bones, 'middle'), nailAt(bones, 'ring'), 0.5), nailAt(bones, 'thumb'), m);
+    const R = stand(o.heading, o.rise, o.roll);
+    const reach = rotate(R, o.tip);
+    const z = -0.3 + 2.3 * float + 1.3 * Math.pow(Math.abs(k), 3);
+    const free = [10.2 + q.x + 0.4 * k, q.y - reach[1], z - reach[2]];
     // flat on the strings: the open hand comes down on the count
-    if (c > 0) {
-      const land = Math.abs(q.y) / this.A;
-      o = {
-        along: blend(o.along, [-0.6, 0.8, 0.02], c),
-        back: blend(o.back, [0, -0.02, 1], c),
-        at: blend(
-          o.at,
-          [-1.35, 5.4 * far + (q.y - 0.16 * this.A * (q.v < 0 ? -1 : 1)) * 0.55, 0.76 + 3.4 * Math.max(0, land - 0.16)],
-          c,
-        ),
-      };
-    }
-    w[`down${i}`] = (1 - m) * (1 - c) * (i + 1 - f);
-    w[`down${i + 1}`] = (1 - m) * (1 - c) * (f - i);
-    w.thumb = m * (1 - c);
-    w.slap = c;
-    o.at[0] += this.inst.spot + q.x;
-    o.w = w;
+    const land = Math.max(0, Math.abs(k) - 0.16);
+    const flat = [10.4 + q.x, -5 * far + (q.y - 0.16 * this.A * clamp(q.v * 3, -1, 1)) * 0.5, 2.1 + 3.4 * land];
+    o.wrist = blend(free, flat, c);
     return o;
   },
 
   // Where a pattern has palm mutes, the hand lives at the bridge. Its heel stays in one place, and the wrist and the fingers do the work: nothing moves to the left or the right.
   // For a stroke that rings, only the heel comes up a little.
-  planted(o, Q, tip, heel, q, how) {
+  planted(R, o, q, how) {
+    const { heel } = getHand();
     const P = this.inst.heel;
     const edge = this.inst.edge;
-    let y = o.at[1];
+    const at = add(o.wrist, rotate(R, o.tip));
+    let y = at[1];
     const a = Math.abs(y);
     const palm = Math.max(q.palm, ease(q.chuck));
     const float = Math.max(0, q.lift);
-    const v = rotate(Q, less(tip, heel));
+    const v = rotate(R, less(o.tip, heel));
     const L = Math.hypot(v[0], v[1], v[2]);
     if (a > edge) {
       y = (y < 0 ? -1 : 1) * (edge + (a - edge) * 0.35);
@@ -174,80 +134,54 @@ export const pose = {
       mix(P[1], P[2], ease(this.bare)) + 0.16 * y * (1 - palm),
       mix(1.5, mix(0.14, -0.1, q.press), palm) + 0.9 * float * (1 - palm),
     ];
-    const dz = o.at[2] - p[2];
+    const dz = at[2] - p[2];
     const dy = clamp(y - p[1], -0.9 * L, 0.9 * L);
     const g = [-Math.sqrt(Math.max(0.05, L * L - dy * dy - dz * dz)), dy, dz];
-    return { Q: multiply(part(unit(v), unit(g), how), Q), at: blend(o.at, add(p, g), how) };
+    const Q = multiply(part(unit(v), unit(g), how), R);
+    return { R: Q, wrist: less(blend(at, add(p, g), how), rotate(Q, o.tip)) };
   },
 
   // The pose of the whole arm. q: x, and y: where the tip meets the strings. v: speed, + to the floor. lift: 0 touching, 1 floating. chuck: 0 to 1.
   // palm: 1 when the heel lies on the strings, press: how hard. thumb: 0 the way down, 1 the way up.
   pose(q) {
-    const H = getHand();
     const b = ease(this.bare);
-    const a = b < 1 ? this.withPick(q) : null;
-    const f = b > 0 ? this.withFingers(q) : null;
-    let o = a || f;
+    const held = b < 1 ? this.withPick(q) : null;
+    const bare = b > 0 ? this.withFingers(q) : null;
     const how = ease(this.home);
-    const HOME = this.stood || (this.stood = across(frame(H.along, H.back)));
-    const float = Math.max(0, q.lift);
-    let k;
-    if (a && f) {
-      const w = {};
-      for (k in a.w) {
-        w[k] = a.w[k] * (1 - b);
-      }
-      for (k in f.w) {
-        w[k] = (w[k] || 0) + f.w[k] * b;
-      }
-      o = { along: blend(a.along, f.along, b), back: blend(a.back, f.back, b), at: blend(a.at, f.at, b), w };
+    let o = held || bare;
+    if (held && bare) {
+      const both = { how: {} };
+      ['heading', 'rise', 'roll'].forEach((k) => (both[k] = mix(held[k], bare[k], b)));
+      ['bends', 'tip', 'wrist'].forEach((k) => (both[k] = blend(held[k], bare[k], b)));
+      [
+        [held, 1 - b],
+        [bare, b],
+      ].forEach(([from, w]) => {
+        for (const k in from.how) {
+          both.how[k] = from.how[k] * w;
+        }
+      });
+      o = both;
     }
-    const three = Object.keys(o.w)
-      .map((n) => [n, o.w[n]])
-      .filter((s) => s[1] > 0.0005)
-      .sort((x, y) => y[1] - x[1])
-      .slice(0, 3);
-    const sum = three.reduce((s, x) => s + x[1], 0);
-    let tip = [0, 0, 0];
-    three.forEach((s) => {
-      s[1] /= sum;
-      tip = add(
-        tip,
-        H.tip[s[0]].map((v) => v * s[1]),
-      );
-    });
-    // Seen from the front the arm comes from a little higher up, so that it does not hide the chords.
-    const up = -0.2 * ease(this.view) * (1 - how);
-    let Q = multiply(rotation([0, 0, 1], up), multiply(frame(o.along, o.back), HOME));
-    let at = o.at;
+    let R = stand(o.heading, o.rise, o.roll);
+    let at = o.wrist;
     if (how > 0) {
-      const p = this.planted(o, Q, tip, blend(H.heel.pick, H.heel.bare, b), q, how);
-      Q = p.Q;
-      at = p.at;
+      const p = this.planted(R, o, q, how);
+      R = p.R;
+      at = p.wrist;
     }
-    // the elbow stays where it is; the arm points at it from wherever the wrist has gone
-    const wrist = less(at, rotate(Q, tip));
-    const far = rotate(rotation([0, 0, 1], up), ELBOW);
-    const S0 = this.inst.spot;
-    const elbow = [
-      S0 + q.x * 0.7 + far[0] + 0.05 * q.y + 5.5 * how,
-      far[1] + 0.1 * q.y + 3.2 * how,
-      far[2] + float * 0.9,
-    ];
-    const arm = rotationTowards(
-      unit(blend(H.elbow.pick, H.elbow.bare, b)),
-      unit(rotateBack(Q, less(elbow, wrist))),
-      0.62,
-    );
+    const elbow = add(ELBOW, [q.x * 0.7 + 6 * how, 2 * how, Math.max(0, q.lift) * 0.9]);
+    const tip = add(at, rotate(R, o.tip));
     return {
-      R: Q,
-      at: wrist,
-      arm,
+      R,
+      at,
+      arm: armTo(R, less(elbow, at), CALM),
+      bones: fingerBones(o.bends),
+      how: o.how,
       lift: q.lift,
-      tip: at,
-      contact: at[0],
-      shapes: three,
-      pick: b < 0.98 ? this.held(Q, add(wrist, rotate(Q, H.tip.grip)), 1 - b) : null,
+      tip,
+      contact: tip[0],
+      pick: b < 0.98 ? this.held(R, add(at, rotate(R, getHand().pick.tip)), 1 - b) : null,
     };
   },
 
@@ -255,7 +189,7 @@ export const pose = {
   held(R, tip, size) {
     const K = getHand().pick;
     const w = K.wide;
-    const t = K.tip;
+    const t = K.down;
     const f = K.face;
     let m = multiply(R, [w[0], w[1], w[2], -t[0], -t[1], -t[2], f[0], f[1], f[2]]);
     if (this.spin < 1) {

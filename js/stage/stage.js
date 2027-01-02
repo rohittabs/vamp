@@ -166,8 +166,8 @@ export class Stage {
     this.vb = buffer(gl.ARRAY_BUFFER, m.v);
     this.ib = buffer(gl.ELEMENT_ARRAY_BUFFER, m.i);
     this.corners = m.i.length;
-    this.hb = {};
-    this.buffer = buffer;
+    this.hb = gl.createBuffer();
+    this.bent = null;
     this.hc = buffer(gl.ARRAY_BUFFER, hand.common);
     this.hi = buffer(gl.ELEMENT_ARRAY_BUFFER, hand.tri);
     this.handCorners = hand.tri.length;
