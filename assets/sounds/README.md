@@ -35,4 +35,4 @@ Everything is packed as MP3, with a few hundredths of a second between two clips
 8. only for a note: how much of its end is played again and again, in seconds. Always so many three hundredths of a second, because those are whole samples at 44100 and at 48000 a second
 9. only for a note: how many dB it loses in a second from there on
 
-The app keeps the recordings on the device. If you change one of them, give `SHELF` in `js/audio/recordings.js` another name, so that everybody gets the new one.
+The app keeps the recordings on the device. If you change one of them, count `EDITION` in `js/audio/recordings.js` up, so that everybody gets the new one.

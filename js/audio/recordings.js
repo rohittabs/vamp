@@ -9,9 +9,13 @@
 const folder = (id) => new URL(`../../assets/sounds/${id}/`, import.meta.url);
 const got = {};
 
-// Where they stay on this device, so that they come only once, and also play without the internet. If the recordings ever
-// change, give this another name.
-const SHELF = 'vamp-sounds-6';
+// Which recordings these are. If one of them ever changes, count this up. It is in every address too: otherwise a browser may answer with a
+// file that it still has from the last time.
+const EDITION = 7;
+const addressOf = (id, file) => new URL(`${file}?v=${EDITION}`, folder(id));
+
+// Where they stay on this device, so that they come only once, and also play without the internet.
+const SHELF = `vamp-sounds-${EDITION}`;
 
 // Some places do not let a page keep anything. Then the browser gets them every time.
 let place;
@@ -46,7 +50,7 @@ async function get(address) {
   return r;
 }
 
-const listOf = async (id) => (await get(new URL('clips.json', folder(id)))).json();
+const listOf = async (id) => (await get(addressOf(id, 'clips.json'))).json();
 
 // Puts the recordings of an instrument on the shelf, one file after the other, and does nothing else with them.
 export async function keepSounds(id) {
@@ -56,7 +60,7 @@ export async function keepSounds(id) {
   }
   const { more, strings, later } = await listOf(id);
   for (const { file } of [more, ...strings, ...later]) {
-    const address = new URL(file, folder(id));
+    const address = addressOf(id, file);
     if (!(await kept.match(address))) {
       await kept.add(address);
     }
@@ -71,7 +75,7 @@ export function fetchSounds(id) {
       const { front, mark, more, strings, later } = await listOf(id);
       const load = async ({ file, clips }) => ({
         clips,
-        data: await (await get(new URL(file, folder(id)))).arrayBuffer(),
+        data: await (await get(addressOf(id, file))).arrayBuffer(),
       });
       const first = await Promise.all([more, ...strings].map(load));
       const rest = Promise.all(later.map(load));
