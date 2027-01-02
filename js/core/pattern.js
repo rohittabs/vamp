@@ -353,35 +353,38 @@ export function strokeWord(p, i) {
   return ['', p.dirs[i] ? 'up' : 'down', 'chuck', ''][p.steps[i]];
 }
 
-// How long a voice needs for a word at least, in seconds. Nobody can say more than six of them in a second and still be understood.
-const WORD = 0.165;
+// How fast a person can say these words, in seconds: how long it takes at least from one to the next, and from the first to the fifth. Measured
+// in the recording of a guitar teacher. Whatever is faster sounds like a machine.
+const WORD = 0.19;
+const FIVE = 0.82;
+
+// Can somebody say the strokes of this list? t: when each stroke comes, end: when the bar is over and begins again.
+function canSay(list, t, end) {
+  const n = list.length;
+  const until = (k, more) => t[list[(k + more) % n]] + end * Math.floor((k + more) / n) - t[list[k]] + 1e-6;
+  return list.every((_, k) => until(k, 1) >= WORD && until(k, 4) >= FIVE);
+}
 
 // Which strokes a voice says, and what it has to know to say them like somebody who speaks: the word that comes after this one, and its room,
-// which is the time until then, in seconds. number: it falls on a number. place: where in the bar it is, from 0 to 1. null: no word.
-// If there is no time for all of them, it does what people do: first the numbers, then the +, and then whatever still fits in between.
+// which is the time until then, in seconds. strong: the first word of a beat, and a + between sixteenths. Like a teacher it says them louder and
+// higher than the ones in between. place: where in the bar it is, from 0 to 1. null: no word.
+// If there is no time for all of them, it does what people do: only the numbers, then also every +, and then also what lies in between.
 // beat: how long a beat is.
 export function wordsIn(p, beat) {
   const t = (p.swing ? p.late : p.flat).t.map((b) => b * beat);
   const end = t[p.steps.length];
   const words = p.steps.map(() => null);
-  const near = (i, j) => Math.min(Math.abs(t[i] - t[j]), end - Math.abs(t[i] - t[j])) < WORD - 1e-6;
   const turnOf = (i) => {
     const part = (i - p.first[p.beat[i]]) / p.pers[p.beat[i]];
     return !part ? 0 : part === 1 / 2 ? 1 : part * 4 === Math.round(part * 4) ? 2 : 3;
   };
-  const said = [];
-  [0, 1, 2, 3].forEach((turn) =>
-    p.steps.forEach((step, i) => {
-      if (sounds(step) && turnOf(i) === turn && (!turn || !said.some((j) => near(i, j)))) {
-        said.push(i);
-      }
-    }),
-  );
-  said.sort((a, b) => a - b);
+  const upTo = (turn) => p.steps.map((_, i) => i).filter((i) => sounds(p.steps[i]) && turnOf(i) <= turn);
+  const said = upTo([3, 2, 1].find((turn) => canSay(upTo(turn), t, end)) || 0);
   said.forEach((i, k) => {
     const next = said[k + 1] ?? said[0];
     const room = t[next] - t[i] + (next > i ? 0 : end);
-    words[i] = { word: strokeWord(p, i), after: strokeWord(p, next), room, number: !turnOf(i), place: t[i] / end };
+    const strong = !k || p.beat[said[k - 1]] !== p.beat[i] || (turnOf(i) === 1 && p.pers[p.beat[i]] > 3);
+    words[i] = { word: strokeWord(p, i), after: strokeWord(p, next), room, strong, place: t[i] / end };
   });
   return words;
 }

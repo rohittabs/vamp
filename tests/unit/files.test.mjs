@@ -123,20 +123,21 @@ test('every pattern has the picture of its pick, and every string has its record
 });
 
 test('the voice has said every word between every two others, and next to a pause', () => {
-  // So they run into each other, like the words of somebody who speaks. And each of them is there high and low, for the melody.
+  // So they run into each other, like the words of somebody who speaks. And each of them is there strong and soft, and twice, so that they can take turns.
   const { clips } = JSON.parse(read('assets/sounds/voice/clips.json')).more;
   for (const word of ['down', 'up', 'chuck']) {
     for (const before of 'duc-') {
       for (const after of 'duc-') {
         const said = clips.filter(([what, which]) => what === word && which[0] === before && which.endsWith(after));
+        const strong = said.filter(([, which]) => which.includes('!'));
         const about = `${before} ${word} ${after}`;
-        assert.ok(
-          said.some(([, , cents]) => cents > 0),
-          `${about}, high`,
-        );
-        assert.ok(before === '-' || said.some(([, , cents]) => cents <= 0), `${about}, low`);
+        assert.ok(strong.length > 1, `${about}, strong`);
+        assert.ok(before === '-' || said.length - strong.length > 1, `${about}, soft`);
         const paces = said.map(([, which]) => parseInt(which.slice(1), 10));
-        assert.ok(after === '-' || (Math.min(...paces) < 180 && Math.max(...paces) > 240), `${about}, quick and slow`);
+        assert.ok(
+          after === '-' || (Math.min(...paces) <= 200 && Math.max(...paces) >= 250),
+          `${about}, quick and slow`,
+        );
       }
     }
   }

@@ -1,7 +1,7 @@
 // The recordings: a real steel string guitar, a real tenor ukulele, and a voice that says the strokes.
 // Every string has files of its own, with all its notes one after the other. clips.json knows where each one begins.
 // A clip: what it is (a fret, 'dead' for one string that is held still, 'chuck' for all of them, or a word), which one (how hard it was
-// played, or the string, or the way of the hand, or the words around a word: 'u175d' comes after an up, and a down follows 175 ms later), how
+// played, or the string, or the way of the hand, or the words around a word: 'u200!d' is strong, comes after an up, and a down follows 200 ms later), how
 // many cents it is out of tune, or how high a word is said, where it begins, how long it is, how loud to play it, and for a word how much of it
 // comes before the beat. A string has two more: how much of the end is played again and again, so that it rings for as long as it should, and how
 // many dB it loses in every second of that.
@@ -12,7 +12,7 @@ const got = {};
 
 // Where they stay on this device, so that they come only once, and also play without the internet. If the recordings ever
 // change, give this another name.
-const SHELF = 'vamp-sounds-4';
+const SHELF = 'vamp-sounds-5';
 
 // Some places do not let a page keep anything. Then the browser gets them every time.
 let place;

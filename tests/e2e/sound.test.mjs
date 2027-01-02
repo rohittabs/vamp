@@ -251,14 +251,14 @@ describe('a stroke', () => {
       for (const word of ['down', 'up', 'chuck']) {
         for (const [next, room] of [
           ['', 0],
-          ['down', 0.17],
+          ['down', 0.19],
           ['up', 0.25],
           ['chuck', 0.4],
         ]) {
           const { both } = await record({ inst: 'guitar', kind: 'voice' }, (sound) => {
-            sound.say(next ? { word, after: next, room, number: true, place: 0 } : { word }, 0.4, 0.8);
+            sound.say(next ? { word, after: next, room, strong: true, place: 0 } : { word }, 0.4, 0.8);
             if (next) {
-              sound.say({ word: next, number: false, place: 0.5 }, 0.4 + room, 0.8);
+              sound.say({ word: next, strong: false, place: 0.5 }, 0.4 + room, 0.8);
             }
           });
           words.push({
@@ -274,9 +274,10 @@ describe('a stroke', () => {
     got.words.forEach(({ about, ahead, hits, left }) => {
       const text = `${about}: ${[ahead, ...hits, left].map(Math.round)} dB, and a strum has ${Math.round(got.strummed)}`;
       assert.ok(ahead < hits[0] - 30, `it does not begin too early: ${text}`);
+      assert.ok(Math.abs(hits[0] - got.strummed) < 8, `it is as loud as a strum: ${text}`);
       assert.ok(
-        hits.every((hit) => Math.abs(hit - got.strummed) < 8),
-        `it is as loud as a strum: ${text}`,
+        about.includes('  ') || (hits[1] < hits[0] && hits[1] > hits[0] - 14),
+        `the next one is softer: ${text}`,
       );
       assert.ok(left < hits[1] - 20, `it is over: ${text}`);
     });
