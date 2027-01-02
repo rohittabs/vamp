@@ -87,7 +87,7 @@ function prepare({ flat, stored }) {
     const { sound, stage } = window.vamp.engine;
     const began = now;
     const time = () => (now - began) / 1000;
-    const notes = { heard: [], chucks: [], knocks: [], seen: [], stops: [] };
+    const notes = { heard: [], chucks: [], knocks: [], words: [], seen: [], stops: [] };
     Object.assign(sound, {
       ctx: {
         get currentTime() {
@@ -104,6 +104,8 @@ function prepare({ flat, stored }) {
         notes.heard.push({ string, at, power, up: way > 0, note, palm: how.palm || 0, soft: how.soft || 0 }),
       chuck: (at) => notes.chucks.push(at),
       knock: (at) => notes.knocks.push(at),
+      speaks: () => sound.kind === 'voice',
+      say: (word, at) => notes.words.push({ word, at }),
     });
     ['damp', 'hush', 'whoosh', 'rattle'].forEach((name) => {
       sound[name] = () => {};

@@ -1,7 +1,8 @@
 // How a guitar and a ukulele sound, as numbers.
 
 // What the two instruments do not have in common.
-// real: how loud the recorded notes are, how loud a chuck and a single muted string, how fast each string stops under the palm, and a little tone control. less: how much softer some strings are.
+// real: how loud the recorded notes are, how loud a chuck and a single muted string, how fast each string stops under the palm, and a little tone control, with something more on the way up. less: how much softer some strings are. dull and open: how bright the softest stroke is, and how much
+// brighter a loud one (the guitar was recorded softly and hard, so it hardly needs that). later: how bright a string is after a while.
 // The rest is for the strings that are made here. mute: the notes under a hand that lies on the strings; thin: 0 for the thickest string, 1 for the thinnest;
 // ring: how such a string sounds (see pluck); body: what the wood does to it; knock: a knuckle on that wood;
 // loud, soft and chk: so that a strum, muted strings and a chuck are as loud to the ear as the recorded ones.
@@ -11,13 +12,15 @@ export const KIT = {
       loud: 1.2,
       chk: 1.5,
       dead: 0.9,
+      dull: 6000,
+      open: 2,
+      later: 2700,
       palm: [0.15, 0.135, 0.12, 0.1, 0.085, 0.075],
       less: [1, 1, 1, 0.96, 0.92, 0.87],
-      tone: [
-        ['highpass', 66, 0.7, 0],
-        ['peaking', 196, 1.1, -4],
-        ['peaking', 3000, 0.8, 2.5],
-        ['highshelf', 6000, 0.7, 3],
+      tone: [['highpass', 60, 0.7, 0]],
+      up: [
+        ['lowshelf', 240, 0.7, -2.5],
+        ['highshelf', 4000, 0.7, 1.5],
       ],
     },
     mute: [43, 47, 50, 55, 62, 67],
@@ -46,11 +49,15 @@ export const KIT = {
       loud: 1.2,
       chk: 1.5,
       dead: 0.9,
+      dull: 2600,
+      open: 3.2,
+      later: 3400,
       palm: [0.07, 0.09, 0.08, 0.065],
       less: [0.9, 1, 1, 0.96],
-      tone: [
-        ['highpass', 150, 0.7, 0],
-        ['highshelf', 3600, 0.7, 2],
+      tone: [['highpass', 150, 0.7, 0]],
+      up: [
+        ['lowshelf', 400, 0.7, -2],
+        ['highshelf', 4000, 0.7, 1.5],
       ],
     },
     mute: [67, 60, 64, 69],

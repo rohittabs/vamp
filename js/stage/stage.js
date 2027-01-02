@@ -77,6 +77,7 @@ export class Stage {
     this.nightTo = 0;
     this.grey = this.greyTo = 0;
     this.ring = true;
+    this.dead = false; // the other hand lies flat on all the strings
     this.calm = false;
     this.view = this.viewTo = 0;
     this.flip = 1;

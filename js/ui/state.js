@@ -64,7 +64,8 @@ export function recall(saved, patterns = [], chords = []) {
     dark,
     mono: yes('mono', false),
     click: yes('click', true),
-    muted: false,
+    // What you hear, see HEARING in header.js.
+    hear: ['muted', 'voice'].includes(saved.hear) ? saved.hear : 'ring',
     // The window that is open, what is being typed in it, and what it answers. digits: what is being typed as a tempo.
     sheet: '',
     typing: null,
@@ -83,7 +84,7 @@ export function recall(saved, patterns = [], chords = []) {
 // colours: of the page, for the moment before the app has started. See the first script in index.html.
 export function toKeep(state, song, colours) {
   const { pers, swing, steps, dirs, marks } = state.pattern;
-  const kept = ['inst', 'capo', 'keep', 'id', 'bpm', 'left', 'tone', 'bare', 'front', 'dark', 'mono', 'click'];
+  const kept = ['inst', 'capo', 'keep', 'id', 'bpm', 'left', 'tone', 'bare', 'front', 'dark', 'mono', 'click', 'hear'];
   return {
     ...Object.fromEntries(kept.map((name) => [name, state[name]])),
     chords: packChords(song),

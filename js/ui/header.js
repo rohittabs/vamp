@@ -9,6 +9,9 @@ import { SHORTCUTS } from '../core/shortcuts.js';
 // A song is shown four bars at a time, like the lines of a song sheet.
 const ROW = 4;
 
+// What you can hear: the strings, the strings under a hand that lies on them, or a voice that says the strokes.
+export const HEARING = ['ring', 'muted', 'voice'];
+
 export const headerPart = {
   /* ---------- what the buttons do ---------- */
 
@@ -70,9 +73,14 @@ export const headerPart = {
     this.engine.click(click);
   },
 
-  setMuted(muted) {
-    this.setState({ muted });
-    this.engine.muted(muted);
+  setHear(hear) {
+    const say = {
+      ring: `You hear the ${this.state.inst} again.`,
+      muted: 'Your other hand lies flat on the strings. Only the rhythm is left.',
+      voice: 'A voice says every stroke. Say it out loud too.',
+    }[hear];
+    this.engine.sounds(hear);
+    this.setState({ hear, say }, () => this.keep());
   },
 
   /* ---------- the values for the page ---------- */
@@ -98,6 +106,23 @@ export const headerPart = {
       lights: turns(dark ? 'Lights on' : 'Lights off', 'N', () => this.setDark(!dark)),
       tint: turns(mono ? 'In colour' : 'Black and white', 'B', () => this.setMono(!mono)),
     };
+  },
+
+  hearingValues() {
+    const { inst, hear } = this.state;
+    const words = { ring: inst === 'guitar' ? 'Guitar' : 'Ukulele', muted: 'Muted', voice: 'Voice' };
+    const titles = {
+      ring: `You hear the ${inst}`,
+      muted: 'You hear muted strings',
+      voice: 'You hear down, up and chuck',
+    };
+    return HEARING.map((way) => ({
+      word: words[way],
+      short: words[way].replace('Ukulele', 'Uke'),
+      title: `${titles[way]} (H)`,
+      on: way === hear,
+      press: () => this.setHear(way),
+    }));
   },
 
   songValues() {
@@ -140,7 +165,7 @@ export const headerPart = {
   },
 
   youValues() {
-    const { inst, bare, left, tone, front, muted, click, mono, dark } = this.state;
+    const { inst, bare, left, tone, front, click, mono, dark } = this.state;
     // One of two: [what it says, whether it is on, what it does].
     const row = (name, ...ways) => ({ name, ways: ways.map(([word, on, press]) => ({ word, on, press })) });
     return {
@@ -165,7 +190,7 @@ export const headerPart = {
           ['Your eyes', !front, () => this.setFront(false)],
           ['The front', front, () => this.setFront(true)],
         ),
-        row('Strings', ['Ringing', !muted, () => this.setMuted(false)], ['Muted', muted, () => this.setMuted(true)]),
+        row('You hear', ...this.hearingValues().map(({ word, on, press }) => [word, on, press])),
         row('Metronome', ['On', click, () => this.setClick(true)], ['Off', !click, () => this.setClick(false)]),
         row(
           'Colours',

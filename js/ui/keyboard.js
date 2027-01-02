@@ -3,6 +3,7 @@
 // go on pressing buttons with the space bar and Enter.
 
 import { changePattern, fitAmount, naturalVolume, readMark, writeMark } from '../core/pattern.js';
+import { HEARING } from './header.js';
 
 // Two digits belong together if there is less time in between, in milliseconds.
 const TYPING = 900;
@@ -112,7 +113,7 @@ export const keyboardPart = {
 
   // What a key does, or nothing.
   keyOfApp(key) {
-    const { bpm, click, shaping, bare, inst, front, dark, mono, edit, song, sheet } = this.state;
+    const { bpm, click, hear, shaping, bare, inst, front, dark, mono, edit, song, sheet } = this.state;
     const open = (name) => () => this.openSheet(sheet === name ? '' : name);
     const always = {
       d: () => this.strum(false),
@@ -138,6 +139,7 @@ export const keyboardPart = {
     const look = {
       f: () => this.setBare(!bare),
       i: () => this.setInstrument(inst === 'guitar' ? 'ukulele' : 'guitar'),
+      h: () => this.setHear(HEARING[(HEARING.indexOf(hear) + 1) % HEARING.length]),
       v: () => this.setFront(!front),
       n: () => this.setDark(!dark),
       b: () => this.setMono(!mono),

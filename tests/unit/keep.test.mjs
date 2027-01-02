@@ -104,16 +104,31 @@ test('the app opens the way it was left', () => {
     dark: true,
     mono: true,
     click: false,
+    hear: 'voice',
     draft: { id: MINE.id, name: 'Rainy day', look: 4, sent: true },
   };
   const song = readChords('C Am F');
   const back = recall(JSON.parse(JSON.stringify(toKeep(left, song, {}))), [MINE], []);
-  const same = ['inst', 'capo', 'keep', 'id', 'bpm', 'left', 'tone', 'bare', 'front', 'dark', 'mono', 'click', 'draft'];
+  const same = [
+    'inst',
+    'capo',
+    'keep',
+    'id',
+    'bpm',
+    'left',
+    'tone',
+    'bare',
+    'front',
+    'dark',
+    'mono',
+    'click',
+    'hear',
+    'draft',
+  ];
   same.forEach((name) => assert.deepEqual(back[name], left[name], name));
   assert.equal(packChords(back.song), 'C Am F');
   assert.ok(samePattern(back.pattern, left.pattern));
   assert.equal(back.playing, false, 'but it never starts by itself');
-  assert.equal(back.muted, false, 'and never silent');
 });
 
 test('settings that make no sense are left out', () => {

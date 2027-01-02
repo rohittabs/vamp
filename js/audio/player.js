@@ -1,6 +1,6 @@
 // Keeps time: tells the stage where the hand is, and tells the strings when to sound, a little ahead of time.
 
-import { beatAtStroke, strokesAtBeat } from '../core/pattern.js';
+import { beatAtStroke, strokeWord, strokesAtBeat, wordsIn } from '../core/pattern.js';
 import { fitTempo } from '../core/presets.js';
 
 const AHEAD = 0.14;
@@ -221,7 +221,7 @@ export class Player {
       }
       if (kind) {
         this.strike(k, t, chord, (at) => when(k + at));
-      } else {
+      } else if (!s.speaks()) {
         s.whoosh(t, (when(k + 1) - t) * 0.8);
       }
     }
@@ -233,6 +233,12 @@ export class Player {
     const q = this.stage.stroke(k);
     const late = (Math.random() - 0.5) * 0.004;
     const how = { palm: q.palm ? q.press : 0, soft: Math.min(1, q.brush * 0.005 + (this.stage.bareTo ? 0.35 : 0)) };
+    if (s.speaks()) {
+      const n = this.p.steps.length;
+      const i = ((k % n) + n) % n;
+      const room = wordsIn(this.p, this.beatTime())[i];
+      return room ? s.say(strokeWord(this.p, i), t, q.power, room) : undefined;
+    }
     if (q.kind === 2) {
       return s.chuck(t + late, q.power, q.up ? 1 : -1);
     }
@@ -243,8 +249,10 @@ export class Player {
         }
       }
     } // the palm lies on all of them
+    // A hand that lies on the strings lies on all of them, also on those that the chord leaves out.
+    const all = s.kind === 'muted';
     this.stage.crossings(k).forEach((c) => {
-      if (chord && chord[c.string] !== null) {
+      if (chord && (all || chord[c.string] !== null)) {
         s.play(
           c.string,
           when(c.at) + late,

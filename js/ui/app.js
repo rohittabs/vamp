@@ -105,10 +105,11 @@ export class App extends View {
 
   // Everything that the engine has to know, see set() in engine.js.
   setup() {
-    const { pattern, bpm, inst, capo, bare, mono, click, dark, front, left, tone } = this.state;
+    const { pattern, bpm, inst, capo, bare, mono, hear, click, dark, front, left, tone } = this.state;
     const chords = this.settledSong();
     const level = this.dressed();
-    return { level, pattern, bpm, inst, chords, capo, bare, mono, click, dark, front, left, tone: SKIN_TONES[tone] };
+    const look = { bare, mono, dark, front, left, tone: SKIN_TONES[tone] };
+    return { level, pattern, bpm, inst, chords, capo, hear, click, ...look };
   }
 
   // Where the guitar goes. The style sheet keeps a place for the hole, one for each view, and the words and the picks stand around it.
@@ -440,9 +441,9 @@ export class App extends View {
       },
       click,
       silent: !click,
-      clickWord: click ? 'Metronome on' : 'Metronome off',
       clickTitle: click ? 'Metronome is on. Turn it off (M)' : 'Metronome is off. Turn it on (M)',
       turnClick: () => this.setClick(!click),
+      hear: this.hearingValues(),
     };
   }
 

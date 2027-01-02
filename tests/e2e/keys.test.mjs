@@ -411,6 +411,7 @@ it('the keys above are all keys of the list', async () => {
     'Play: - +. Slower or faster by 1',
     'Play: T. Type the tempo',
     'Play: M. Metronome on or off',
+    'Play: H. Hear the strings, muted strings or a voice',
     'Play: \u2190 \u2192. Another pattern',
     'Hand and look: F. Fingers or a pick',
     'Hand and look: I. Guitar or ukulele',

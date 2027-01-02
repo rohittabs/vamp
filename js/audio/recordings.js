@@ -1,6 +1,8 @@
-// The recordings of a real steel string guitar and a real tenor ukulele, one note for each string that is hit.
-// Every string has a file of its own, with all its notes one after the other. clips.json knows where each one begins.
-// A clip: which fret it is (or 'dead' for a muted string, 'chuck' for all of them), how hard it was played, how many cents out of tune, where it begins, how long it is, and how loud to play it.
+// The recordings: a real steel string guitar, a real tenor ukulele, and a voice that says the strokes.
+// Every string has files of its own, with all its notes one after the other. clips.json knows where each one begins.
+// A clip: what it is (a fret, 'dead' for one string that is held still, 'chuck' for all of them, or a word), which one (how hard it was
+// played, or the string, or the way of the hand, or how quickly a word is said), how many cents it is out of tune, where it begins, how long
+// it is, how loud to play it, and for a word how much of it comes before the beat.
 // Where they come from: assets/sounds/README.md.
 
 const folder = (id) => new URL(`../../assets/sounds/${id}/`, import.meta.url);
@@ -8,15 +10,23 @@ const got = {};
 
 // Where they stay on this device, so that they come only once, and also play without the internet. If the recordings ever
 // change, give this another name.
-const SHELF = 'vamp-sounds-1';
+const SHELF = 'vamp-sounds-2';
 
 // Some places do not let a page keep anything. Then the browser gets them every time.
-async function shelf() {
-  try {
-    return await caches.open(SHELF);
-  } catch (e) {
-    return null;
-  }
+let place;
+function shelf() {
+  place =
+    place ||
+    (async () => {
+      try {
+        const old = (name) => name.startsWith('vamp-sounds-') && name !== SHELF;
+        (await caches.keys()).filter(old).forEach((name) => caches.delete(name));
+        return await caches.open(SHELF);
+      } catch (e) {
+        return null;
+      }
+    })();
+  return place;
 }
 
 async function get(address) {
@@ -35,14 +45,16 @@ async function get(address) {
   return r;
 }
 
+const listOf = async (id) => (await get(new URL('clips.json', folder(id)))).json();
+
 // Puts the recordings of an instrument on the shelf, one file after the other, and does nothing else with them.
 export async function keepSounds(id) {
   const kept = await shelf();
   if (!kept) {
     return;
   }
-  const list = await (await get(new URL('clips.json', folder(id)))).json();
-  for (const { file } of [list.more, ...list.strings]) {
+  const { more, strings, later } = await listOf(id);
+  for (const { file } of [more, ...strings, ...later]) {
     const address = new URL(file, folder(id));
     if (!(await kept.match(address))) {
       await kept.add(address);
@@ -51,16 +63,19 @@ export async function keepSounds(id) {
 }
 
 // Fetches the recordings of one instrument, once. If that fails, the next one who asks tries again.
+// Most songs stay on the first frets. So those come first, and nobody waits for the rest.
 export function fetchSounds(id) {
   if (!got[id]) {
     got[id] = (async () => {
-      const list = await (await get(new URL('clips.json', folder(id)))).json();
+      const { front, mark, more, strings, later } = await listOf(id);
       const load = async ({ file, clips }) => ({
         clips,
         data: await (await get(new URL(file, folder(id)))).arrayBuffer(),
       });
-      const [more, ...strings] = await Promise.all([list.more, ...list.strings].map(load));
-      return { front: list.front, mark: list.mark, strings, more };
+      const first = await Promise.all([more, ...strings].map(load));
+      const rest = Promise.all(later.map(load));
+      rest.catch(() => {});
+      return { front, mark, first, rest };
     })();
     got[id].catch(() => {
       got[id] = null;
@@ -84,15 +99,26 @@ async function unpack(ctx, sheet, mark) {
   while (k < end && Math.abs(d[k]) < 0.3) {
     k++;
   }
-  return { b, click: k < end ? k / b.sampleRate : mark, clips: sheet.clips };
+  const click = k < end ? k / b.sampleRate : mark;
+  return sheet.clips.map(([what, which, cents, from, long, gain, lead]) => ({
+    what,
+    which,
+    cents,
+    b,
+    from: click + from,
+    long,
+    gain,
+    lead,
+  }));
 }
 
-// All of it, ready to play. The files themselves are not needed after that.
+// All of it, ready to play. The files themselves are not needed after that. all: when the rest is there too.
 export async function unpackSounds(ctx, id) {
-  const files = await fetchSounds(id);
+  const { front, mark, first, rest } = await fetchSounds(id);
   got[id] = null;
-  const [more, ...strings] = await Promise.all(
-    [files.more, ...files.strings].map((sheet) => unpack(ctx, sheet, files.mark)),
-  );
-  return { front: files.front, more, strings };
+  const open = (sheets) => Promise.all(sheets.map((sheet) => unpack(ctx, sheet, mark)));
+  const [more, ...strings] = await open(first);
+  const all = rest.then(open).then((sheets) => sheets.forEach((clips, i) => strings[i].push(...clips)));
+  all.catch(() => {});
+  return { front, more, strings, all };
 }

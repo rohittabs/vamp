@@ -1,5 +1,5 @@
 // What the two minute tour and the page about everything say, and what the guitar above the words does meanwhile. ui/tour.js shows both.
-// A page: cap, head and text are the words. s: the guitar behind them (level, p, bpm, inst, chords, capo, front, left, tone, bare, mono, dark, muted, make).
+// A page: cap, head and text are the words. s: the guitar behind them (level, p, bpm, inst, chords, capo, front, left, tone, bare, mono, dark, hear, make).
 // tries: buttons that change s, so that every page is something to play with. strip: the pattern as picks. song: the chords. facts, steps, rows, keys: lists.
 
 import { PRESETS } from './presets.js';
@@ -375,14 +375,15 @@ export const TOUR = {
       tries: looks,
     },
     {
-      name: 'Quiet practice',
-      cap: 'Quiet practice',
-      head: 'Only the rhythm.',
-      text: 'Mute the strings and you hear the strokes without the chords. Turn the sound on at the top of this page and try it.',
-      s: { level: 'miss', muted: true },
+      name: 'Three ways to hear it',
+      cap: 'Three ways to hear it',
+      head: 'Chords, rhythm or words.',
+      text: 'The whole guitar, only the rhythm with a hand that lies on the strings, or a voice that says every stroke: down, up, chuck. Turn the sound on at the top of this page and try it.',
+      s: { level: 'chuck' },
       tries: [
-        ['Muted', { muted: true }],
-        ['Ringing', { muted: false }],
+        ['Guitar', { hear: 'ring' }],
+        ['Muted', { hear: 'muted' }],
+        ['Voice', { hear: 'voice' }],
       ],
     },
     {
@@ -436,7 +437,7 @@ export const TOUR = {
         'If you clear the data of your browser, the patterns you made are gone too.',
         'Safari does that by itself after a week without Vamp. An app on the home screen keeps them.',
         'Every browser and every device keeps its own patterns. Send yourself a link to take one along.',
-        'The first visit loads the sounds, about 2 MB. After that they are there.',
+        'The first visit loads the sounds, about 5 MB. After that they are there.',
         'On a device without 3D you see a drawing of the guitar. Everything else is the same.',
       ],
       dots: true,
@@ -449,6 +450,7 @@ export const TOUR = {
       rows: [
         ['Guitar', 'Meta Steel Guitar and Karoryfer Shiny Guitar, CC0'],
         ['Ukulele', 'FreePats, recorded by Mateusz D\u0105browski, CC0'],
+        ['Voice', 'Kokoro, a computer voice, Apache License 2.0'],
         ['Hand', 'MakeHuman, CC0'],
         ['Clefs', 'Bravura by Steinberg, Open Font License'],
         ['Letters', 'Caprasimo and Figtree, Open Font License'],

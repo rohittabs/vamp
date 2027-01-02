@@ -39,10 +39,11 @@ export class Engine {
 
   // Everything at once, for a screen that opens. level: one of PRESETS, or a pattern of your own; pattern and bpm: how it was
   // left the last time; inst: 'guitar' or 'ukulele'; chords: a list, one for each bar; capo; bare: no pick, the fingers strum;
-  // click: the metronome; dark: lights off; mono: black and white; front: seen from the front; left: a left-handed player; tone: the skin.
+  // hear: see sounds(); click: the metronome; dark: lights off; mono: black and white; front: seen from the front; left: a left-handed player; tone: the skin.
   set(o) {
     this.fingers(!!o.bare);
     this.plain(!!o.mono);
+    this.sounds(o.hear || 'ring');
     this.click(o.click !== false);
     this.view(!!o.front);
     this.dark(!!o.dark);
@@ -168,7 +169,7 @@ export class Engine {
       return;
     }
     const { sound, stage } = this;
-    if (rings && sound.ctx) {
+    if (rings && sound.ctx && !sound.speaks()) {
       const note = stage.song[stage.bar % stage.song.length][i];
       const now = sound.ctx.currentTime;
       const at = clamp(this.free, now, now + 0.03);
@@ -176,6 +177,9 @@ export class Engine {
       sound.play(i, at, power, dir > 0 ? -1 : 1, note);
     }
     this.felt(dir);
+    if (this.run === 1 && sound.ctx && sound.speaks()) {
+      sound.say(dir > 0 ? 'down' : 'up', sound.ctx.currentTime, power, 0.3);
+    }
   }
 
   fellIn() {
@@ -327,7 +331,7 @@ export class Engine {
       if (m === null) {
         this.sound.damp(i, at);
       } else {
-        this.sound.play(i, at + n++ * 0.045, 0.85, -1, m);
+        this.sound.play(i, at + n++ * 0.045, 0.85, -1, m, { free: 1 });
         this.stage.ringString(i, 0.7, this.stage.inst.spot);
       }
     });
@@ -419,9 +423,10 @@ export class Engine {
     this.player.beat = on;
   }
 
-  // Strings that ring, or a hand that lies on all of them.
-  muted(m) {
-    this.sound.kind = m ? 'muted' : 'ring';
+  // What you hear: 'ring' for strings that ring, 'muted' for a hand that lies on all of them, 'voice' for somebody who says the strokes.
+  sounds(kind) {
+    this.sound.hear(kind);
+    this.stage.dead = kind === 'muted';
   }
 
   /* ---------- your finger on the pick ---------- */
@@ -644,7 +649,9 @@ export class Engine {
       this.playing(false);
     }
     this.step(-1, s.bar);
-    if (chuck) {
+    if (this.sound.speaks()) {
+      this.sound.say(chuck ? 'chuck' : up ? 'up' : 'down', at, 0.8, 0.3);
+    } else if (chuck) {
       this.sound.chuck(at, 0.8, up ? 1 : -1);
     } else {
       (up ? s.inst.up : s.inst.strings.map((q, i) => i)).forEach((i) => {

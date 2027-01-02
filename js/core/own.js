@@ -34,10 +34,6 @@ export function ownPreset(o) {
   const look = READY[+o.look] ? +o.look : 0;
   const l = READY[look];
   const p = makePattern(o);
-  let say = patternWords(p);
-  if (say.length > 60) {
-    say = patternWords(p, true);
-  } // every sign has its label above the pick anyway
   return {
     id: String(o.id || `own${Date.now().toString(36)}`),
     own: true,
@@ -52,7 +48,7 @@ export function ownPreset(o) {
         ? packChords(readChords(o.chords))
         : '',
     capo: Math.max(0, Math.min(9, Math.round(+o.capo) || 0)),
-    hint: `${say}.`,
+    hint: `${patternWords(p)}.`,
     pick: { mat: 2, a: '#fbf7ee', b: '#fbf7ee', c: '#ffffff', flex: 0.1, foil: l.theme.ink },
     theme: l.theme,
   };

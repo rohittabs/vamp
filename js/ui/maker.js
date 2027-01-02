@@ -11,7 +11,7 @@ import {
   recount,
   samePattern,
   setBeats,
-  strokeWords,
+  strokeWord,
   surprisePattern,
 } from '../core/pattern.js';
 import { TOOLS, freeName } from '../core/own.js';
@@ -171,7 +171,7 @@ export const makerPart = {
     this.setState({ tool, number: null });
   },
 
-  // The stroke that the keys write, in words: "Beat 2: muted down, palm 70, volume 80."
+  // The stroke that the keys write, in words: "Beat 2: down, palm 70, volume 80."
   toldStroke(marks) {
     const { pattern: p, cursor, keyed } = this.state;
     if (!keyed) {
@@ -182,7 +182,7 @@ export const makerPart = {
     const m = marks[i];
     const where = p.first[b] === i ? `Beat ${b + 1}` : `${countOf(p, i)} of ${b + 1}`;
     const what = [
-      strokeWords(p, i),
+      strokeWord(p, i) || 'ghost',
       m.palm && `palm ${m.palm}`,
       m.brush && `brush ${m.brush}`,
       p.steps[i] && `volume ${m.loud ?? naturalVolume(p, i)}`,

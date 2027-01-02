@@ -233,6 +233,86 @@ describe('how fast', () => {
   });
 });
 
+describe('what you hear: the strings, muted strings or a voice', () => {
+  // The one that is switched on, below the speed.
+  const on = (page) => page.locator('.hear button[aria-pressed="true"] .long').textContent();
+  const choose = (page, name) => page.locator('.hear button', { hasText: name }).click();
+  const kinds = (page) => page.evaluate(() => [window.vamp.engine.sound.kind, window.vamp.engine.stage.dead]);
+
+  it('with the switch and with the key H, for the guitar and the ukulele, and it stays for the next time', async () => {
+    const page = await vamp.open({ width: 1280, height: 800 });
+    await page.evaluate(() => window.listen());
+    assert.deepEqual([await on(page), ...(await kinds(page))], ['Guitar', 'ring', false]);
+    await choose(page, 'Muted');
+    assert.deepEqual([await on(page), ...(await kinds(page))], ['Muted', 'muted', true]);
+    await choose(page, 'Voice');
+    assert.deepEqual([await on(page), ...(await kinds(page))], ['Voice', 'voice', false]);
+    for (const name of ['Guitar', 'Muted', 'Voice']) {
+      await page.keyboard.press('h');
+      assert.equal(await on(page), name);
+    }
+    await page.keyboard.press('i');
+    assert.equal(await page.locator('.hear button .long').first().textContent(), 'Ukulele');
+    await page.start();
+    assert.deepEqual([await on(page), ...(await kinds(page))], ['Voice', 'voice', false]);
+    assert.deepEqual(page.errors, []);
+  });
+
+  it('it is in the window behind the last button too, also on small phones where there is no other room', async () => {
+    for (const [width, height] of [
+      [390, 800],
+      [320, 568],
+      [844, 390],
+    ]) {
+      const page = await vamp.open({ width, height });
+      await page.evaluate(() => window.listen());
+      assert.equal(await page.locator('.hear').isVisible(), height === 800, `${width} x ${height}`);
+      await page.press('Your hand and your view');
+      await page.locator('.sheet').getByRole('button', { name: 'Voice', exact: true }).click();
+      assert.deepEqual(await kinds(page), ['voice', false]);
+      await page.context().close();
+    }
+  });
+
+  it('the voice says down, up and chuck on the beat, and the strings are quiet', async () => {
+    const page = await vamp.open({ settings: { id: 'chuck', bpm: 90, hear: 'voice' } });
+    await page.evaluate(() => window.listen());
+    await page.press('Play');
+    await page.run(9);
+    const { words, other, line, beat, lead } = await page.evaluate(() => ({
+      words: window.words,
+      other: window.heard.length + window.chucks.length,
+      line: window.vamp.screen.state.pattern.steps,
+      beat: 60 / window.vamp.screen.state.bpm,
+      lead: window.knocks[0],
+    }));
+    assert.equal(other, 0);
+    // One bar for the hand alone, and then every stroke of the pattern has its word at its place.
+    const eighth = beat / 2;
+    const want = [0, 1].flatMap((bar) =>
+      line.flatMap((kind, i) =>
+        kind ? [[kind === 2 ? 'chuck' : i % 2 ? 'up' : 'down', 4 * beat * (1 + bar) + i * eighth]] : [],
+      ),
+    );
+    want.forEach(([word, at], i) => {
+      assert.equal(words[i].word, word, `word ${i}`);
+      assert.ok(Math.abs(words[i].at - lead - at) < 0.02, `word ${i}: at ${words[i].at - lead} and not at ${at}`);
+    });
+    // And what you strum yourself.
+    await page.press('Stop');
+    for (const [key, word] of [
+      ['d', 'down'],
+      ['u', 'up'],
+      ['x', 'chuck'],
+    ]) {
+      await page.evaluate(() => window.words.splice(0));
+      await page.keyboard.press(key);
+      await page.run(0.4);
+      assert.deepEqual(await page.evaluate(() => window.words.map((said) => said.word)), [word]);
+    }
+  });
+});
+
 describe('the hand', () => {
   // Three seconds of a pattern. Gives back how far the heel of the hand moves along the strings and across them.
   const heelOf = (page, pattern) =>

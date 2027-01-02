@@ -19,11 +19,14 @@ import {
   setBeats,
   spokenCount,
   strokePower,
+  strokeWord,
   strokesAtBeat,
   stringsOf,
   surprisePattern,
+  wordsIn,
   writeMark,
 } from '../../js/core/pattern.js';
+import { PRESETS } from '../../js/core/presets.js';
 
 const PERS = [2, 3, 4, 6, 8];
 const counts = (p) => p.steps.map((_, i) => countOf(p, i)).join(' ');
@@ -196,14 +199,54 @@ test('a pattern can get longer and shorter, from 2 to 6 beats', () => {
   assert.ok(samePattern(setBeats(setBeats(p, 6), 2), p));
 });
 
-test('what a pattern says in words', () => {
+test('what a pattern says in words: only down, up and chuck', () => {
   const p = makePattern({ per: 2, steps: [1, 0, 1, 1, 0, 1, 1, 1] });
   assert.equal(patternWords(p), 'Down, down up, up, down up');
-  assert.equal(
-    patternWords(makePattern({ per: 2, steps: [1, 0, 2, 1], marks: ['>L', '', '', 'mb'] })),
-    'Loud bass down, chuck muted brush up',
-  );
+  // an accent, a part of the strings, a palm mute, a brush and a volume have their signs above the pick
+  const marked = makePattern({ per: 2, steps: [1, 0, 2, 1], marks: ['>L', '', '>', 'mb'] });
+  assert.equal(patternWords(marked), 'Down, chuck up');
+  assert.equal(strokeWord(marked, 0), 'down');
+  assert.equal(strokeWord(marked, 1), '', 'a ghost is not said');
+  assert.equal(strokeWord(makePattern({ per: 2, steps: [1, 2] }), 1), 'chuck', 'also on the way up');
+  for (const { pattern } of PRESETS) {
+    assert.match(patternWords(pattern), /^(down|up|chuck)([ ,]+(down|up|chuck))*$/i);
+  }
   assert.equal(patternWords(makePattern({ per: 2, beats: 2 })), 'All ghosts');
+});
+
+test('a voice says every stroke, as long as there is time for the words', () => {
+  const rooms = (p, beat) => wordsIn(p, beat).map((room) => Math.round(room * 1000));
+  const p = makePattern({ per: 2, steps: [1, 0, 1, 2, 0, 1, 1, 1] });
+  assert.deepEqual(
+    rooms(p, 0.6),
+    [600, 0, 300, 600, 0, 300, 300, 300],
+    'each until the next one, and nothing for a ghost',
+  );
+  const fast = makePattern({ per: 4, beats: 2, steps: [1, 1, 1, 1, 1, 1, 1, 1] });
+  assert.deepEqual(rooms(fast, 0.6), Array(8).fill(150), 'sixteenths');
+  assert.deepEqual(rooms(fast, 0.4), [200, 0, 200, 0, 200, 0, 200, 0], 'too fast for all of them: every second one');
+  const swung = makePattern({ per: 2, beats: 2, steps: [1, 1, 1, 1], swing: true });
+  assert.deepEqual(rooms(swung, 0.6), [400, 200, 400, 200], 'with swing');
+  assert.deepEqual(rooms(swung, 0.3), [300, 0, 300, 0], 'the late one is too close to the next number');
+  for (const pattern of [...PRESETS.map((preset) => preset.pattern), ...MIXES.map((pers) => makePattern({ pers }))]) {
+    for (const beat of [0.25, 0.5, 1, 2]) {
+      const all = { ...pattern, steps: pattern.steps.map(() => 1) };
+      const said = wordsIn(all, beat);
+      assert.ok(
+        pattern.first.every((i) => i >= all.steps.length || said[i]),
+        'every number is said',
+      );
+      assert.ok(
+        said.every((room) => !room || room > 0.129),
+        `${said}: no word is too short`,
+      );
+      near(
+        said.reduce((a, b) => a + b),
+        beat * pattern.beats,
+        'one word after the other',
+      );
+    }
+  }
 });
 
 test('a surprise always starts with a strum and has something in every beat', () => {

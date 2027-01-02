@@ -21,7 +21,7 @@ const USUAL = {
   front: false,
   bare: false,
   mono: false,
-  muted: false,
+  hear: 'ring',
 };
 
 // The pattern on the page about your own patterns, until somebody taps on it.
@@ -119,8 +119,8 @@ export class Tour extends View {
     if (differs('dark')) {
       engine.dark(w.dark);
     }
-    if (differs('muted')) {
-      engine.muted(w.muted);
+    if (differs('hear')) {
+      engine.sounds(w.hear);
     }
     if (differs('chords', 'capo')) {
       engine.chords(readChords(w.chords), w.capo, true);

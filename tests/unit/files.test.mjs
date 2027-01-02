@@ -92,14 +92,34 @@ test('every pattern has the picture of its pick, and every string has its record
   const picks = PRESETS.map(({ id }) => `assets/picks/${id}.webp`);
   assert.deepEqual(filesIn('assets/picks').sort(), [...picks, 'assets/picks/own.webp'].sort());
   for (const [inst, files] of [
-    ['guitar', 7],
+    ['guitar', 13],
     ['ukulele', 2],
+    ['voice', 1],
   ]) {
     const folder = `assets/sounds/${inst}`;
-    const { strings, more } = JSON.parse(read(`${folder}/clips.json`));
-    const names = [...strings, more].map(({ file }) => file);
+    const { strings, later, more } = JSON.parse(read(`${folder}/clips.json`));
+    const all = [...strings, ...later, more];
+    const names = all.map(({ file }) => file);
     assert.equal(names.length, files);
+    for (const { file, clips } of all) {
+      let end = 0;
+      for (const [what, , cents, from, long, gain] of clips) {
+        assert.ok(from >= end && long > 0.03, `${file}, ${what}: after the one before it`);
+        assert.ok(
+          Math.abs(cents) < 40 && gain > 0.1 && gain < 3,
+          `${file}, ${what}: ${cents} cents, ${gain} times as loud`,
+        );
+        end = from + long;
+      }
+    }
     assert.deepEqual(filesIn(folder).sort(), ['clips.json', ...names].map((name) => `${folder}/${name}`).sort());
+  }
+  // The voice has every word in three lengths, and more than one of each, so that it does not sound like a machine.
+  const words = JSON.parse(read('assets/sounds/voice/clips.json')).more.clips;
+  for (const word of ['down', 'up', 'chuck']) {
+    for (const pace of [0, 1, 2]) {
+      assert.ok(words.filter(([what, which]) => what === word && which === pace).length > 1, `${word}, ${pace}`);
+    }
   }
 });
 

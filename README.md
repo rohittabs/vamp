@@ -28,6 +28,7 @@ No account, no ads, no tracking. What you make stays on your own device.
 - **Every stroke.** Accent, palm mute from light to heavy, brush from a little to a lot, only the bass, middle or treble strings, and a volume of its own. When they come together, each one gets its label above the pick.
 - **Pick or fingers.** Down with the nails of the middle and ring finger, up with the nail of the thumb. The hand shows you how.
 - **Guitar or ukulele.** The strings, the chord shapes, the sound and the capo all change with it.
+- **Three ways to hear it.** The strings, recorded from real instruments. Only the rhythm, when your other hand lies flat on the strings. Or a voice that says every stroke: down, up, chuck.
 - **Your song.** Up to twelve chords, one for every bar. Put the capo on, or build a shape of your own and name it.
 - **Tempo and metronome.** From 30 to 240 beats a minute. Type the number, and turn the click off when you don't need it.
 - **Lights off, or black and white.** For when nobody is watching.
@@ -58,6 +59,7 @@ Every beat of a bar can have its own.
 | <kbd>-</kbd> <kbd>+</kbd> | Slower or faster by 1 |
 | <kbd>T</kbd> | Type the tempo |
 | <kbd>M</kbd> | Metronome on or off |
+| <kbd>H</kbd> | Hear the strings, muted strings or a voice |
 | <kbd>←</kbd> <kbd>→</kbd> | Another pattern |
 | <kbd>F</kbd> | Fingers or a pick |
 | <kbd>I</kbd> | Guitar or ukulele |
@@ -139,7 +141,7 @@ sw.js                 opens Vamp without the internet
 js/main.js            starts the app, js/tour.js the other two pages
 js/engine.js          keeps the hand, the sound and your finger together
 js/core/              patterns, chords, instruments, what is kept: no page needed
-js/audio/             the recorded strings, the chucks, the click, and the player that is always on time
+js/audio/             the recorded strings, the chucks, the voice, the room, the click, and the player that is always on time
 js/stage/             the guitar, the hand and the pick, drawn with WebGL (and without it, where there is none)
 js/ui/                the buttons, the windows, the first minute, the keyboard, and a very small view engine
 css/                  what every screen shares, the app, its windows, and every size of screen
@@ -154,6 +156,7 @@ A new pattern goes into `js/core/presets.js`. Run `node tools/pictures.mjs` afte
 
 - Guitar: [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound) and [Karoryfer Shiny Guitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), CC0
 - Ukulele: [FreePats](https://github.com/freepats/ukulele1), recorded by Mateusz Dąbrowski, CC0
+- The voice: [Kokoro](https://github.com/hexgrad/kokoro), a computer voice, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), spoken with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
 - The hand: [MakeHuman](http://www.makehumancommunity.org/), CC0
 - Clefs: [Bravura](https://github.com/steinbergmedia/bravura) by Steinberg, [SIL Open Font License](assets/fonts/Bravura-OFL.txt)
 - Letters: [Caprasimo](assets/fonts/Caprasimo-OFL.txt) and [Figtree](assets/fonts/Figtree-OFL.txt), SIL Open Font License

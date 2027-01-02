@@ -13,6 +13,7 @@ export const SHORTCUTS = [
       [['-', '+'], 'Slower or faster by 1'],
       [['T'], 'Type the tempo'],
       [['M'], 'Metronome on or off'],
+      [['H'], 'Hear the strings, muted strings or a voice'],
       [['\u2190', '\u2192'], 'Another pattern'],
     ],
   },

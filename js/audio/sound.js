@@ -1,10 +1,12 @@
-// The sound of the app: recordings of a real guitar and a real ukulele. They are only fetched when somebody is about to play.
-// Until they are here, and wherever they cannot come, strings made in the browser play instead.
+// The sound of the app: recordings of a real guitar and a real ukulele, the same strings under a hand that lies on them, or a voice
+// that says the strokes. The recordings are only fetched when somebody is about to play. Until they are here, and wherever they
+// cannot come, strings made in the browser play instead.
 
 import { OPEN_STRINGS } from '../core/shapes.js';
 import { KIT } from './kit.js';
 import { hz, pluck, random } from './pluck.js';
 import { fetchSounds, keepSounds, unpackSounds } from './recordings.js';
+import { space } from './space.js';
 
 // Up to 0.8 nothing changes, and it never becomes more than 1.
 function rounded(x) {
@@ -15,13 +17,15 @@ function rounded(x) {
 export class Sound {
   constructor() {
     this.banks = {};
-    this.turn = 0;
+    this.last = {}; // the recording that every string played last
     this.ctx = null;
-    this.kind = 'ring';
+    this.kind = 'ring'; // or 'muted': a hand lies on the strings, or 'voice': somebody says the strokes
     this.inst = 'guitar';
     this.volume = 0.9;
     this.cache = {};
     this.ringing = [];
+    this.short = []; // what ends by itself: chucks, muted strings and words
+    this.word = null; // what the voice says at the moment
     this.song = [];
   }
 
@@ -54,12 +58,12 @@ export class Sound {
   wire(ctx) {
     this.out = ctx.createGain();
     this.out.gain.value = this.volume;
-    const press = ctx.createDynamicsCompressor();
-    press.threshold.value = -14;
-    press.knee.value = 16;
-    press.ratio.value = 3;
-    press.attack.value = 0.004;
-    press.release.value = 0.16;
+    const press = ctx.createDynamicsCompressor(); // it holds a loud strum together, but lets the pick through
+    press.threshold.value = -16;
+    press.knee.value = 18;
+    press.ratio.value = 2.2;
+    press.attack.value = 0.015;
+    press.release.value = 0.2;
     press.channelCountMode = 'explicit'; // always two channels, because Firefox begins with a new one whenever that changes
     this.out.connect(press);
     // The peaks of the loudest strums are more than a speaker can do. It would cut them off, here they are rounded.
@@ -70,11 +74,15 @@ export class Sound {
     press.connect(half);
     half.connect(round);
     round.connect(ctx.destination);
-    // a small room
+    // the room
     const room = ctx.createConvolver();
     const wet = ctx.createGain();
-    wet.gain.value = 0.16;
-    room.buffer = this.room(ctx);
+    const ears = space(ctx.sampleRate);
+    const echo = ctx.createBuffer(2, ears[0].length, ctx.sampleRate);
+    ears.forEach((ear, i) => echo.copyToChannel(ear, i));
+    wet.gain.value = 0.7;
+    room.normalize = false;
+    room.buffer = echo;
     room.connect(wet);
     wet.connect(this.out);
     // the wooden body: the air in the box, the top, and a little less fizz
@@ -98,10 +106,19 @@ export class Sound {
     for (const id in KIT) {
       this.bodies[id] = tone(KIT[id].body);
       this.bodies[`${id}+`] = tone(KIT[id].real.tone); // a recording has its wood already
+      this.bodies[`${id}-`] = tone([...KIT[id].real.tone, ...KIT[id].real.up]);
     }
     this.air = ctx.createGain();
     this.air.connect(this.out);
     this.air.connect(room);
+    // the voice is in the same room, but nearer
+    const far = ctx.createGain();
+    this.mouth = ctx.createGain();
+    this.mouth.gain.value = 1.25; // as loud as a strum
+    far.gain.value = 0.3;
+    this.mouth.connect(this.out);
+    this.mouth.connect(far);
+    far.connect(room);
     const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     const r = random(5);
@@ -123,6 +140,21 @@ export class Sound {
   // The recordings are big. So they set out before anybody presses Play.
   soon() {
     fetchSounds(this.inst).catch(() => {});
+    if (this.kind === 'voice') {
+      fetchSounds('voice').catch(() => {});
+    }
+  }
+
+  // What you hear from now on, see kind.
+  hear(kind) {
+    if (kind === this.kind) {
+      return;
+    }
+    this.hush(0.03);
+    this.kind = kind;
+    if (this.ctx) {
+      this.learn(this.song);
+    }
   }
 
   // Which instrument it is.
@@ -145,8 +177,10 @@ export class Sound {
     bank.done = unpackSounds(ctx, id).then(
       (sounds) => {
         Object.assign(bank, sounds, { ready: true });
-        this.cache = {};
-        this.keepOthers(id);
+        if (id !== 'voice') {
+          this.cache = {};
+          this.keepOthers(id);
+        }
         return true;
       },
       () => {
@@ -157,11 +191,12 @@ export class Sound {
     return bank;
   }
 
-  // Somebody plays, so the recordings of the other instrument come along, for a day without the internet.
+  // Somebody plays, so the recordings of the other instrument come along, for a day without the internet. And the voice, which is small.
   keepOthers(id) {
     if (navigator.connection && navigator.connection.saveData) {
       return;
     }
+    this.bring('voice');
     Object.keys(KIT)
       .filter((other) => other !== id)
       .forEach((other) => keepSounds(other).catch(() => {}));
@@ -175,6 +210,9 @@ export class Sound {
       return;
     }
     const bank = this.bring(this.inst);
+    if (this.kind === 'voice') {
+      this.bring('voice');
+    }
     if (!bank.ready) {
       this.later = setTimeout(() => {
         if (!bank.ready) {
@@ -223,28 +261,6 @@ export class Sound {
     more();
   }
 
-  room(ctx) {
-    const n = Math.floor(ctx.sampleRate * 0.9);
-    const b = ctx.createBuffer(2, n, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c);
-      const r = random(11 + c);
-      let lp = 0;
-      let e = 0;
-      for (let i = 0; i < n; i++) {
-        const t = i / n;
-        lp += (r() - lp) * (0.55 - 0.45 * t);
-        d[i] = lp * Math.pow(1 - t, 3.2) * Math.min(1, i / 300);
-        e += d[i] * d[i];
-      }
-      e = 1 / Math.sqrt(e);
-      for (let i = 0; i < n; i++) {
-        d[i] *= e;
-      }
-    }
-    return b;
-  }
-
   key(midi, i, kind) {
     return `${kind + this.inst + midi}:${i}`;
   }
@@ -268,39 +284,37 @@ export class Sound {
     return (this.cache[key] = b);
   }
 
-  // Which recording of this string comes closest to a note. Where two are as good, they take turns, so that no two strums are the same.
-  near(bank, i, note, hard) {
+  // Which recording plays a note: the same string and fret, or a fret next to it, tuned to fit. Never the same one twice in a row, because
+  // no two strums are the same either. force: how hard the string is hit. It sounds different then, not only louder.
+  near(bank, i, note, force) {
     const one = bank.strings.length === 1;
-    const sheet = bank.strings[one ? 0 : i];
     const at = one ? note : note - OPEN_STRINGS[this.inst][i];
-    const best = [];
-    const far = (c) => Math.abs(c[0] - at);
-    sheet.clips.forEach((c) => {
-      if ((one || c[1] === hard) && (at === 0 || c[0] || one)) {
-        best.push(c);
+    const layer = force > 0.72 ? 2 : force > 0.42 ? 1 : 0;
+    let best = null;
+    let least = Infinity;
+    bank.strings[one ? 0 : i].forEach((c) => {
+      const off = Math.abs(c.what - at) + (one ? 0 : Math.abs(c.which - layer) * 2.5);
+      const cost = off + (c === this.last[i] ? 1.6 : 0) + Math.random() * 1.1;
+      if (cost < least) {
+        best = c;
+        least = cost;
       }
     });
-    best.sort((a, b) => far(a) - far(b));
-    const c = best[1] && far(best[1]) - far(best[0]) < 0.5 && ++this.turn % 2 ? best[1] : best[0];
-    return {
-      b: sheet.b,
-      from: sheet.click + c[3],
-      long: c[4],
-      gain: c[5],
-      rate: Math.pow(2, (at - c[0] - c[2] / 100) / 12),
-    };
+    this.last[i] = best;
+    return { ...best, rate: Math.pow(2, (at - best.what - best.cents / 100) / 12) };
   }
 
-  take(bank, kind, which) {
-    const l = bank.more.clips.filter((c) => c[0] === kind && c[1] === which);
-    const c = l.length ? l[Math.floor(Math.random() * l.length)] : null;
-    return c
-      ? { b: bank.more.b, from: bank.more.click + c[3], long: c[4], gain: c[5], rate: 0.98 + Math.random() * 0.04 }
-      : null;
+  // One of the short recordings of a kind, another one each time.
+  take(bank, what, which) {
+    const all = bank.more.filter((c) => c.what === what && c.which === which);
+    const other = all.filter((c) => c !== this.last[what + which]);
+    const c = (other.length ? other : all)[Math.floor(Math.random() * (other.length || all.length))];
+    this.last[what + which] = c;
+    return c && { ...c, rate: 0.985 + Math.random() * 0.03 };
   }
 
-  // One sound from a place on a sheet to the speakers. front: how much of it comes before the attack. cut: how bright it is.
-  voice(o, at, front, v, cut, side, to) {
+  // One sound on its way to the speakers. o: a recording, or a string that was made here. front: how much of it comes before the attack. cut: how bright it is.
+  send(o, at, front, v, cut, side, to) {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     const g = ctx.createGain();
@@ -331,56 +345,68 @@ export class Sound {
     return { src, g, lp };
   }
 
+  // The same for a sound that ends by itself. It is kept in mind only for the case that somebody presses Stop before that.
+  brief(o, ...rest) {
+    const r = this.send(o, ...rest);
+    const end = rest[0] + (o.long || 0.3);
+    this.short = this.short.filter((x) => x.end > this.ctx.currentTime);
+    this.short.push({ ...r, end });
+    return r;
+  }
+
   // Sound string i at a time. power 0 to 1. dir -1 down, +1 up. note: as a piano counts them. how, all from 0 to 1:
   // palm: how hard the side of the hand presses on the strings next to the bridge. A light palm lets them sing for a moment, a heavy one leaves a thump.
-  // soft: how much shine is taken away, for a brush and for fingers instead of a pick.
+  // soft: how much shine is taken away, for a brush and for fingers instead of a pick. free: 1 if the string rings in any case.
   play(i, at, power, dir, note, how) {
     const ctx = this.ctx;
     if (!ctx) {
       return;
     }
     at = Math.max(at === undefined ? ctx.currentTime : at, ctx.currentTime);
-    const ring = this.kind === 'ring';
+    const ring = this.kind !== 'muted' || !!(how && how.free);
     const kit = KIT[this.inst];
     const real = kit.real;
     const bank = this.banks[this.inst];
-    const side = (i - (kit.mute.length - 1) / 2) * 0.09;
-    const chance = 0.95 + Math.random() * 0.1;
+    const side = (i - (kit.mute.length - 1) / 2) * 0.14;
+    const chance = 0.9 + Math.random() * 0.2;
     const palm = (how && how.palm) || 0;
+    const soft = (how && how.soft) || 0;
     const less = Math.pow(2, 1 - 2 * palm);
-    const shine = (palm ? 0.45 * Math.pow(less, 0.75) : 1) * (1 - 0.5 * ((how && how.soft) || 0));
+    const shine = (palm ? 0.45 * Math.pow(less, 0.75) : 1) * (1 - 0.5 * soft);
     let v;
     let o;
     this.damp(i, at - 0.008, 0.004); // the pick touches a string a moment before it lets go of it
     if (bank && bank.ready) {
+      const to = this.bodies[this.inst + (dir > 0 ? '-' : '+')];
       v = Math.pow(power, 1.5) * chance * real.less[i];
       if (!ring) {
         o = this.take(bank, 'dead', i);
-        this.voice(o, at, bank.front, v * o.gain * real.dead, 9000, side, this.bodies[`${this.inst}+`]);
+        this.brief(o, at, bank.front, v * o.gain * real.dead, 5000 * Math.pow(2, 2 * power) * shine, side, to);
         return;
       }
-      o = this.near(bank, i, note, power + Math.random() * 0.06 > 0.75 ? 1 : 0);
-      o.rate *= Math.pow(2, ((Math.random() - 0.5) * 5) / 1200);
-      this.ringing[i] = this.voice(
+      o = this.near(bank, i, note, power - 0.5 * soft);
+      o.rate *= Math.pow(2, ((Math.random() - 0.5) * 6) / 1200);
+      this.ringing[i] = this.send(
         o,
         at,
         bank.front,
         v * o.gain * real.loud * (1 + 0.5 * palm),
-        1500 * Math.pow(2, power * 3.3) * shine,
+        real.dull * Math.pow(2, real.open * power) * shine * (1 - 0.4 * soft),
         side,
-        this.bodies[`${this.inst}+`],
+        to,
       );
+      this.ringing[i].lp.frequency.setTargetAtTime(real.later * shine, at + 0.03, 0.17); // the shine of a string goes before its voice
       if (palm) {
         this.stifle(this.ringing[i], at, real.palm[i], power, less);
         o = this.take(bank, 'dead', i);
-        this.voice(o, at, bank.front, v * o.gain * real.dead * 0.9 * palm, 2600, side, this.bodies[`${this.inst}+`]);
+        this.brief(o, at, bank.front, v * o.gain * real.dead * 0.9 * palm, 2600, side, to);
       }
       return;
     }
     v = (ring ? kit.loud : kit.soft) * Math.pow(power, 1.5) * (dir > 0 ? 0.8 : 1) * chance;
-    this.ringing[i] = this.voice(
+    this.ringing[i] = this.send(
       {
-        b: this.string(ring ? note : kit.mute[i], i, this.kind),
+        b: this.string(ring ? note : kit.mute[i], i, ring ? 'ring' : 'muted'),
         rate: Math.pow(2, ((Math.random() - 0.5) * 5) / 1200),
       },
       at,
@@ -420,9 +446,12 @@ export class Sound {
 
   hush(slow) {
     if (this.ctx) {
+      const now = this.ctx.currentTime;
       for (let i = 0; i < 6; i++) {
-        this.damp(i, this.ctx.currentTime, slow || 0.05);
+        this.damp(i, now, slow || 0.05);
       }
+      this.short.forEach(({ g }) => g.gain.setTargetAtTime(0.0001, now, slow || 0.05));
+      this.short = [];
     }
   }
 
@@ -444,18 +473,11 @@ export class Sound {
     }
     if (bank && bank.ready) {
       const o = this.take(bank, 'chuck', dir > 0 ? 1 : 0) || this.take(bank, 'chuck', 0);
-      this.voice(
-        o,
-        at,
-        0.012,
-        power * o.gain * kit.real.chk,
-        2600 * Math.pow(2, power * 2.4),
-        0,
-        this.bodies[`${this.inst}+`],
-      );
+      const cut = 3600 * Math.pow(2, power * 2.6);
+      this.brief(o, at, bank.front, power * o.gain * kit.real.chk, cut, 0, this.bodies[`${this.inst}+`]);
       return;
     }
-    power *= kit.chk * (this.kind === 'ring' ? 1 : 0.65); // as loud to the ear as the strums around it
+    power *= kit.chk * (this.kind === 'muted' ? 0.65 : 1); // as loud to the ear as the strums around it
     for (let i = 0; i < n; i++) {
       const src = ctx.createBufferSource();
       const g = ctx.createGain();
@@ -468,6 +490,23 @@ export class Sound {
     this.puff(at, 0.03, f[0], f[1], 0.62 * power, 0.75);
     this.puff(at + 0.002, 0.055, f[2], f[3], 0.4 * power, 1.1);
     this.tick(at, kit.thump, 0.2 * power);
+  }
+
+  // Is there a voice that says the strokes? If it is wanted but not here yet, the strings ring.
+  speaks() {
+    return this.kind === 'voice' && !!this.banks.voice && !!this.banks.voice.ready;
+  }
+
+  // Says a stroke: 'down', 'up' or 'chuck', with the vowel on the beat. room: how much time there is until the next word. Every word is there
+  // in a short, a middle and a long way, and the longest one that fits sounds most like somebody who counts for you.
+  say(word, at, power, room) {
+    const o = this.take(this.banks.voice, word, room > 0.42 ? 2 : room > 0.25 ? 1 : 0);
+    at = Math.max(at, this.ctx.currentTime + o.lead);
+    // nobody says two words at once
+    if (this.word) {
+      this.word.g.gain.setTargetAtTime(0.0001, Math.max(this.ctx.currentTime, at - o.lead - 0.012), 0.004);
+    }
+    this.word = this.brief(o, at, o.lead, o.gain * (0.4 + 0.6 * power), 20000, 0, this.mouth);
   }
 
   // A knuckle on the wood, for the beat.

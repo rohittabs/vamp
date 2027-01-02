@@ -190,7 +190,7 @@
 .play svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--fg); }
 .play text { font: 400 25px var(--display); fill: var(--body); }
 .play-hint { position: absolute; left: max(43%, calc(88px - var(--pad))); top: 100%; transform: translateX(-50%); margin-top: 2px; font-size: 13.5px; line-height: 16px; text-align: center; white-space: nowrap; }
-.tempo { display: flex; align-items: center; gap: min(2.4 * var(--cw), 18px); }
+.tempo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px min(2.4 * var(--cw), 18px); }
 .bpm { display: block; text-align: center; font-size: 13px; line-height: 1.2; cursor: text; }
 .app .bpm input { display: block; width: 72px; height: 44px; margin: 0 auto 3px; border-radius: 15px; background: var(--soft); text-align: center; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 44px; font-variant-numeric: tabular-nums; }
 .app .tempo .pill { flex: none; width: var(--pill); min-width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
@@ -198,3 +198,7 @@
 .app .click[aria-pressed='true'] { background: var(--soft); color: inherit; }
 .app .click[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 2px var(--soft); }
 .click svg { display: block; flex: none; }
+/* What you hear: below the speed. Where there is no room for it, it is only in the window behind the last button at the top. */
+.hear { flex: 1 0 100%; box-sizing: border-box; align-items: center; }
+.hear svg { flex: none; width: 21px; height: 23px; margin: 0 6px 0 9px; }
+.app .seg.hear button { flex: 1 1 0; min-width: 0; height: 36px; padding: 0; font-size: 15px; }

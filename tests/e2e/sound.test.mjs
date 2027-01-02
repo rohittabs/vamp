@@ -46,19 +46,21 @@ async function studio() {
   const RATE = 44100;
   const banks = {};
 
-  // Plays, and gives back both channels of what comes out. made: without the recordings.
-  window.record = async ({ inst, made, seconds = 1.5 }, play) => {
+  // Plays, and gives back both channels of what comes out. made: without the recordings. kind: what you hear, see sounds() in js/engine.js.
+  window.record = async ({ inst, made, kind = 'ring', seconds = 1.5 }, play) => {
     const ctx = new OfflineAudioContext(2, seconds * RATE, RATE);
     const sound = new Sound();
     sound.ctx = ctx;
     sound.wire(ctx);
     sound.inst = inst;
-    if (!made) {
-      if (!banks[inst]) {
-        await sound.bring(inst).done;
-        banks[inst] = sound.banks[inst];
+    sound.kind = kind;
+    for (const id of [...(made ? [] : [inst]), ...(kind === 'voice' ? ['voice'] : [])]) {
+      if (!banks[id]) {
+        await sound.bring(id).done;
+        await sound.banks[id].all; // also the ones for the higher frets, which come later
+        banks[id] = sound.banks[id];
       }
-      sound.banks[inst] = banks[inst];
+      sound.banks[id] = banks[id];
     }
     play(sound);
     const out = await ctx.startRendering();
@@ -209,6 +211,55 @@ describe('a stroke', () => {
       assert.ok(Math.abs(chuck.loud - strums[3]) < 8, `a chuck is about as loud as a strum: ${text}`);
     });
   }
+
+  for (const { name, ...kind } of KINDS) {
+    it(`is short when the other hand lies on the strings: ${name}`, async () => {
+      const got = await page.evaluate(
+        async ({ o, chord }) => {
+          const { both } = await window.record({ ...o, kind: 'muted' }, (sound) =>
+            window.strum(sound, chord, 0.4, 0.8),
+          );
+          const [hit, left] = [await window.loudness(both, 0.4, 0.12), await window.loudness(both, 0.7, 0.2)];
+          const ring = (await window.record(o, (sound) => window.strum(sound, chord, 0.4, 0.8))).both;
+          return { late: window.lateBy(both, 0.4), hit, left, ring: await window.loudness(ring, 0.4, 0.12) };
+        },
+        { o: kind, chord: CHORDS[kind.inst][0] },
+      );
+      const text = JSON.stringify(got);
+      assert.ok(Math.abs(got.late) < 14, `on time: ${text}`);
+      assert.ok(got.left < got.hit - 30, `nothing rings: ${text}`);
+      assert.ok(Math.abs(got.hit - got.ring) < 9, `about as loud as strings that ring: ${text}`);
+    });
+  }
+
+  it('is a word when a voice says it: on the beat, as loud as a strum, and over before the next one', async () => {
+    const got = await page.evaluate(async (chord) => {
+      const { record, loudness, strum } = window;
+      const ring = (await record({ inst: 'guitar' }, (sound) => strum(sound, chord, 0.4, 0.8))).both;
+      const strummed = await loudness(ring, 0.4, 0.13);
+      const words = [];
+      for (const word of ['down', 'up', 'chuck']) {
+        for (const room of [0.15, 0.3, 0.6]) {
+          const { both } = await record({ inst: 'guitar', kind: 'voice' }, (sound) => {
+            sound.say(word, 0.4, 0.8, room);
+          });
+          const [ahead, hit, left] = [
+            await loudness(both, 0.2, 0.1),
+            await loudness(both, 0.4, 0.13),
+            await loudness(both, 0.4 + Math.max(room, 0.25), 0.1),
+          ];
+          words.push({ word, room, ahead, hit, left });
+        }
+      }
+      return { strummed, words };
+    }, CHORDS.guitar[0]);
+    got.words.forEach(({ word, room, ahead, hit, left }) => {
+      const text = `${word}, ${room} s: ${[ahead, hit, left].map(Math.round)} dB, and a strum has ${Math.round(got.strummed)}`;
+      assert.ok(ahead < hit - 30, `it does not begin too early: ${text}`);
+      assert.ok(Math.abs(hit - got.strummed) < 8, `it is as loud as a strum: ${text}`);
+      assert.ok(left < hit - 12, `it is over: ${text}`);
+    });
+  });
 
   it('is as loud before the recordings have arrived as after', async () => {
     for (const inst of ['guitar', 'ukulele']) {

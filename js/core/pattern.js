@@ -330,37 +330,46 @@ export function patternNoteName(p, b, short) {
   return n[0] + (short ? '' : n[1]) + n[2];
 }
 
-// The way a teacher says it: "bass down", "muted up", "brush down", and "loud" for an accent. A ghost is not said. plain: only down, up and chuck.
-export function strokeWords(p, i, plain) {
-  const m = readMark(plain ? '' : p.marks[i]);
-  const k = p.steps[i];
-  if (!k) {
-    return 'ghost';
-  }
-  return (
-    (m.accent ? 'loud ' : '') +
-    (k === 2
-      ? 'chuck'
-      : (m.palm ? 'muted ' : '') +
-        ['', 'bass ', 'treble ', 'middle '][m.part] +
-        (m.brush ? 'brush ' : '') +
-        (p.dirs[i] ? 'up' : 'down'))
-  );
+// The way a teacher says it while playing: down, up and chuck, and nothing else. An accent, a brush or a palm mute has its sign above the pick.
+export function strokeWord(p, i) {
+  return ['', p.dirs[i] ? 'up' : 'down', 'chuck'][p.steps[i]];
 }
 
-export function patternWords(p, plain) {
-  const beats = p.first
-    .map((at, b) => {
-      const w = [];
-      for (let i = at; i < at + p.pers[b]; i++) {
-        if (p.steps[i]) {
-          w.push(strokeWords(p, i, plain));
-        }
-      }
-      return w.join(' ');
-    })
-    .filter(Boolean);
-  const s = beats.join(', ');
+// How long a voice needs for a word at least, in seconds. Nobody can say more than seven of them in a second and still be understood.
+const WORD = 0.13;
+
+// Which strokes a voice says, and how long each word may take: until the next one begins, in seconds. 0: no word. What falls on a number is
+// always said, and of the strokes in between as many as there is time for. beat: how long a beat is.
+export function wordsIn(p, beat) {
+  const t = (p.swing ? p.late : p.flat).t.map((b) => b * beat);
+  const end = t[p.steps.length];
+  const said = [];
+  p.steps.forEach((step, i) => {
+    const b = p.beat[i];
+    const number = p.first[b + 1] || 0;
+    const since = t[i] - (said.length ? t[said[said.length - 1]] : -end);
+    const until = p.steps[number] ? (number ? t[number] : end) - t[i] : end;
+    if (step && (p.first[b] === i || (since >= WORD && until >= WORD))) {
+      said.push(i);
+    }
+  });
+  const room = p.steps.map(() => 0);
+  said.forEach((i, k) => {
+    room[i] = (k + 1 < said.length ? t[said[k + 1]] : end + t[said[0]]) - t[i];
+  });
+  return room;
+}
+
+// A whole pattern in words, with a comma after every beat: "Down, down up, up, down up". A ghost is not said.
+export function patternWords(p) {
+  const s = p.pers
+    .map((per, b) =>
+      Array.from({ length: per }, (_, j) => strokeWord(p, p.first[b] + j))
+        .filter(Boolean)
+        .join(' '),
+    )
+    .filter(Boolean)
+    .join(', ');
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All ghosts';
 }
 
